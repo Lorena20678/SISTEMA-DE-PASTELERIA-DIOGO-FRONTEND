@@ -1,42 +1,60 @@
-# .
+# 🎂 Pastelería Diogo — Frontend (Vue.js + Vite)
 
-This template should help get you started developing with Vue 3 in Vite.
+Interfaz web desacoplada de **Pastelería Diogo**, construida con **Vue.js** y **Vite**, conectada al backend API en **Laravel**. Permite explorar el catálogo de productos, gestionar el carrito y pedidos, enviar reclamos y utilizar el flujo interactivo de diseño de tortas personalizado con IA.
 
-## Recommended IDE Setup
+---
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+## 🏗️ Arquitectura Desacoplada
 
-## Recommended Browser Setup
+- **Frontend (`SISTEMA-DE-PASTELERIA-DIOGO-FRONTEND`):** Interfaz de usuario en Vue.js + Vite.
+- **Backend y Base de Datos (`pasteleria-diogo-backend`):** API en Laravel + MySQL 8.0 en Docker (`mysql_sistema`).
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+---
 
-## Type Support for `.vue` Imports in TS
+## ⚙️ Requisitos e Instalación Local
 
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
+### Requisitos previos
+- Node.js (versión LTS recomendada) y npm
+- Backend de **Pastelería Diogo** en ejecución (por defecto en `http://127.0.0.1:8000`) con su base de datos MySQL activa
 
-## Customize configuration
+### Pasos de instalación
 
-See [Vite Configuration Reference](https://vite.dev/config/).
+1. **Instalar dependencias:**
 
-## Project Setup
+   ```bash
+   npm install
+   ```
 
-```sh
-npm install
-```
+2. **Configurar variables de entorno (si aplica):**
 
-### Compile and Hot-Reload for Development
+   Si el proyecto utiliza variables de entorno para la URL base de la API (por ejemplo en un archivo `.env` local ignorado por Git), configúrala apuntando al servidor de Laravel (por ejemplo `http://127.0.0.1:8000/api`).
 
-```sh
-npm run dev
-```
+3. **Ejecutar el servidor de desarrollo:**
 
-### Type-Check, Compile and Minify for Production
+   ```bash
+   npm run dev
+   ```
 
-```sh
-npm run build
-```
+4. **Compilar para producción:**
+
+   ```bash
+   npm run build
+   ```
+
+---
+
+## 📁 Estructura Principal del Frontend
+
+- `src/` — Componentes, vistas, rutas, estado y servicios de consumo de la API de Pastelería Diogo.
+- `public/` — Recursos estáticos públicos.
+- `index.html` — Plantilla HTML principal.
+- `vite.config.ts` — Configuración de Vite.
+- `package.json` — Scripts y dependencias del proyecto.
+
+---
+
+## 🔗 Flujo de Trabajo Completo (Backend + Base de Datos + Frontend)
+
+1. Levantar la base de datos MySQL con Docker desde el repositorio del backend (`docker compose up -d`).
+2. Iniciar el servidor de Laravel (`php artisan serve`).
+3. Iniciar el servidor del frontend (`npm run dev`).
