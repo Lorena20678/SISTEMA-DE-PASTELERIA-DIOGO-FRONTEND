@@ -6,7 +6,6 @@ import api from '../services/api'
 import { normalizarPisos } from '@/data/tortasComunidadData'
 
 const CakeHistoryModal = defineAsyncComponent(() => import('@/components/CakeHistoryModal.vue'))
-
 const router = useRouter()
 const cartStore = useCartStore()
 
@@ -20,32 +19,32 @@ const biscochitoData = [
     paso: 1,
     gif: '/personalizar/conejito/biscochito-paso-1.gif',
     titulo: '1. Elige la ocasión de tu torta',
-    frase: '¡Hola! Soy Biscochito. ¡Qué tal, futuro maestro pastelero! Aquí eliges la ocasión: ¿Cumpleaños, Boda, Promoción, Bautizo, Aniversario o Baby Shower? ¡Tú manda, que yo anoto!'
+    frase: '¡Hola! Soy Biscochito. ¡Qué tal, futuro maestro pastelero! Aquí eliges la ocasión: ¿Cumpleaños, Boda, Promoción, Bautizo, Aniversario o Baby Shower? ¡Tú manda, que yo anoto!',
   },
   {
     paso: 2,
     gif: '/personalizar/conejito/biscochito-paso-2.gif',
     titulo: '2. Foto de referencia y prompt extraído',
-    frase: '¡Sube aquí la foto de tu personaje o estilo favorito! Yo le echo un ojito, saco el prompt y te aviso cuando esté listo.'
+    frase: '¡Sube aquí la foto de tu personaje o estilo favorito! Yo le echo un ojito, saco el prompt y te aviso cuando esté listo.',
   },
   {
     paso: 3,
     gif: '/personalizar/conejito/biscochito-paso-3.gif',
     titulo: '3. Detalles del tema y adicionales',
-    frase: '¿Quieres darle un toque extra? Aquí puedes agregar más detalles o elegir cositas que combinen con tu tema, ¡sin miedo al éxito!'
+    frase: '¿Quieres darle un toque extra? Aquí puedes agregar más detalles o elegir cositas que combinen con tu tema, ¡sin miedo al éxito!',
   },
   {
     paso: 4,
     gif: '/personalizar/conejito/biscochito-paso-4.gif',
     titulo: '4. Forma, pisos, decoración y relleno',
-    frase: '¡Ahora sí viene lo sabroso! Aquí puedes elegir la forma, los pisos de tu torta, el tamaño, la decoración y el relleno.'
+    frase: '¡Ahora sí viene lo sabroso! Aquí puedes elegir la forma, los pisos de tu torta, el tamaño, la decoración y el relleno.',
   },
   {
     paso: 5,
     gif: '/personalizar/conejito/biscochito-paso-5.gif',
     titulo: '5. Edad, dedicatoria, fecha y tu nombre',
-    frase: '¡Casi lista para salir del horno! Pon la edad si aplica, completa tu dedicatoria, indica la fecha de entrega o recojo y escribe tu nombre para dejarla de lujo.'
-  }
+    frase: '¡Casi lista para salir del horno! Pon la edad si aplica, completa tu dedicatoria, indica la fecha de entrega o recojo y escribe tu nombre para dejarla de lujo.',
+  },
 ]
 
 const biscochitoActual = computed(() => {
@@ -109,7 +108,6 @@ const reproducirVozPaso = (pasoObj = biscochitoActual.value) => {
     audioActual = null
     hablarConSpeechFallback(pasoObj.frase)
   }
-
   audio.play().catch(() => {
     audioActual = null
     hablarConSpeechFallback(pasoObj.frase)
@@ -151,26 +149,58 @@ watch(
 )
 
 // === [OPCIONES DE PERSONALIZACIÓN Y TARIFAS CARGADAS DESDE API] ===
-const opcionesTematicas = ref([])
-const opcionesForma = ref([])
-const opcionesPisos = ref([])
-const opcionesTamano = ref([])
-const opcionesDecoracion = ref([])
-const opcionesRelleno = ref([])
-const chipsSugerenciasApi = ref([])
+const ocasionesPorDefecto = [
+  { id: 'cumpleanos', label: 'Cumpleaños', subtitulo: 'Fiesta y celebración', imagenIcono: '/icon/cumpleanos.png', frasePorDefecto: '¡Feliz Cumpleaños ' },
+  { id: 'boda', label: 'Boda', subtitulo: 'Matrimonio y unión', imagenIcono: '/icon/boda.png', frasePorDefecto: '¡Felicidades en su Boda ' },
+  { id: 'promocion', label: 'Promoción', subtitulo: 'Graduación y logros', imagenIcono: '/icon/promocion.png', frasePorDefecto: '¡Felicitaciones Promoción ' },
+  { id: 'bautizo', label: 'Bautizo', subtitulo: 'Bendición especial', imagenIcono: '/icon/bautizo.png', frasePorDefecto: '¡En tu Bautizo ' },
+  { id: 'aniversario', label: 'Aniversario', subtitulo: 'Un año más juntos', imagenIcono: '/icon/aniversario.png', frasePorDefecto: '¡Feliz Aniversario ' },
+  { id: 'baby-shower', label: 'Baby Shower', subtitulo: 'Dulce espera', imagenIcono: '/icon/baby-shower.png', frasePorDefecto: '¡Bienvenido ' },
+]
+
+const opcionesTematicas = ref([...ocasionesPorDefecto])
+const opcionesForma = ref([
+  { label: 'Redonda', valor: 'Redonda', radioPreview: '24px' },
+  { label: 'Cuadrada', valor: 'Cuadrada', radioPreview: '10px' },
+  { label: 'Corazón', valor: 'Corazón', radioPreview: '24px' },
+  { label: 'Rectangular', valor: 'Rectangular', radioPreview: '12px' },
+])
+const opcionesPisos = ref([
+  { label: '1 piso', valor: '1 piso', extraPrecio: 0 },
+  { label: '2 pisos', valor: '2 pisos', extraPrecio: 35 },
+  { label: '3 pisos', valor: '3 pisos', extraPrecio: 70 },
+])
+const opcionesTamano = ref([
+  { label: 'Pequeña', porciones: '8-10 porciones', valor: 'Pequeña', precio: 45 },
+  { label: 'Mediana', porciones: '15-20 porciones', valor: 'Mediana', precio: 65 },
+  { label: 'Grande', porciones: '25-30 porciones', valor: 'Grande', precio: 90 },
+])
+const opcionesDecoracion = ref([
+  { label: 'Chocolate', valor: 'Chocolate' },
+  { label: 'Buttercream', valor: 'Buttercream' },
+  { label: 'Fondant', valor: 'Fondant' },
+  { label: 'Otro', valor: 'Otro' },
+])
+const opcionesRelleno = ref([
+  { label: 'Manjar', valor: 'Manjar' },
+  { label: 'Fudge', valor: 'Fudge' },
+  { label: 'Fresa', valor: 'Fresa' },
+  { label: 'Otro', valor: 'Otro' },
+])
+const chipsSugerenciasApi = ref([
+  'Velas temáticas',
+  'Topper personalizado',
+  'Bordes dorados',
+  'Flores comestibles',
+])
 const precioServidor = ref(0)
 
 const tematicaSeleccionada = ref('cumpleanos')
 const tematicaActualObj = computed(() => {
   return (
     opcionesTematicas.value.find((t) => t.id === tematicaSeleccionada.value) ||
-    opcionesTematicas.value[0] || {
-      id: 'cumpleanos',
-      label: 'Cumpleaños',
-      subtitulo: '',
-      imagenIcono: '/personalizar/infantil.png',
-      frasePorDefecto: '¡Feliz Cumpleaños '
-    }
+    opcionesTematicas.value[0] ||
+    ocasionesPorDefecto[0]
   )
 })
 
@@ -209,7 +239,6 @@ const editandoPrompt = ref(false)
 // === [DETALLES ADICIONALES Y SUGERENCIAS] ===
 const especificacionExtra = ref('')
 const chipsSeleccionados = ref([])
-
 const chipsDinamicos = computed(() => chipsSugerenciasApi.value)
 
 const toggleChipAdicional = (chip) => {
@@ -234,9 +263,8 @@ const configuracion = reactive({
   pisos: '1 piso',
   tamano: 'Mediana',
   decoracion: 'Chocolate',
-  relleno: 'Manjar'
+  relleno: 'Manjar',
 })
-
 const decoracionPersonalizada = ref('')
 const rellenoPersonalizado = ref('')
 
@@ -245,17 +273,15 @@ const formaActualObj = computed(
     opcionesForma.value.find((f) => f.valor === configuracion.forma) ||
     opcionesForma.value[0] || { label: configuracion.forma, valor: configuracion.forma, radioPreview: '24px' }
 )
-
 const pisosActualObj = computed(
   () =>
     opcionesPisos.value.find((p) => p.valor === configuracion.pisos) ||
     opcionesPisos.value[0] || { label: configuracion.pisos, valor: configuracion.pisos, extraPrecio: 0 }
 )
-
 const tamanoActualObj = computed(
   () =>
     opcionesTamano.value.find((t) => t.valor === configuracion.tamano) ||
-    opcionesTamano.value[0] || { label: configuracion.tamano, porciones: '', valor: configuracion.tamano, precio: 0 }
+    opcionesTamano.value[0] || { label: configuracion.tamano, porciones: '', valor: configuracion.tamano, precio: 65 }
 )
 
 const decoracionFinal = computed(() => {
@@ -272,23 +298,30 @@ const rellenoFinal = computed(() => {
   return configuracion.relleno
 })
 
+const calcularPrecioEstimadoLocal = () => {
+  const baseTamano = Number(tamanoActualObj.value?.precio ?? 65)
+  const extraPiso = Number(pisosActualObj.value?.extraPrecio ?? 0)
+  return Math.max(0, baseTamano + extraPiso)
+}
+
 const actualizarPrecioDesdeBackend = async () => {
+  precioServidor.value = calcularPrecioEstimadoLocal()
   try {
     const res = await api.post('/cakes/quote', {
       pisos: configuracion.pisos,
       tamano: configuracion.tamano,
       tematica: tematicaSeleccionada.value,
-      guide_prompt: promptExtraido.value
+      guide_prompt: promptExtraido.value,
     })
     const data = res.data?.data ?? res.data
     if (typeof data?.precio === 'number') {
       precioServidor.value = data.precio
     }
-    if (Array.isArray(data?.sugerencias)) {
+    if (Array.isArray(data?.sugerencias) && data.sugerencias.length > 0) {
       chipsSugerenciasApi.value = data.sugerencias
     }
   } catch {
-    // Mantiene el último valor recibido del servidor si falla la cotización
+    // Mantiene el cálculo estimado local si /cakes/quote aún no está disponible
   }
 }
 
@@ -301,17 +334,92 @@ watch(
   }
 )
 
+const normalizarCategoria = (cat = '') =>
+  String(cat)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+
 const cargarOpcionesPersonalizacion = async () => {
   try {
     const res = await api.get('/customization-options')
-    const data = res.data?.data ?? res.data ?? {}
-    opcionesTematicas.value = Array.isArray(data.tematicas) ? data.tematicas : []
-    opcionesForma.value = Array.isArray(data.formas) ? data.formas : []
-    opcionesPisos.value = Array.isArray(data.pisos) ? data.pisos : []
-    opcionesTamano.value = Array.isArray(data.tamanos) ? data.tamanos : []
-    opcionesDecoracion.value = Array.isArray(data.decoraciones) ? data.decoraciones : []
-    opcionesRelleno.value = Array.isArray(data.rellenos) ? data.rellenos : []
-    chipsSugerenciasApi.value = Array.isArray(data.sugerencias) ? data.sugerencias : []
+    const raw = res.data?.data ?? res.data
+
+    if (Array.isArray(raw)) {
+      const tematicasApi = raw
+        .filter((item) => ['ocasion', 'ocasiones', 'tematica', 'tematicas'].includes(normalizarCategoria(item.category)))
+        .map((item) => {
+          const label = item.name ?? item.label ?? 'Cumpleaños'
+          const id = label
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9]+/g, '-')
+          return {
+            id,
+            label,
+            subtitulo: item.subtitulo ?? '',
+            imagenIcono: item.imagenIcono ?? '/personalizar/infantil.png',
+            frasePorDefecto: `¡Feliz ${label} `,
+          }
+        })
+      opcionesTematicas.value = tematicasApi.length > 0 ? tematicasApi : [...ocasionesPorDefecto]
+
+      const formasApi = raw
+        .filter((item) => ['forma', 'formas'].includes(normalizarCategoria(item.category)))
+        .map((item) => ({
+          label: item.name ?? item.label,
+          valor: item.name ?? item.valor,
+          radioPreview: item.radioPreview ?? '24px',
+        }))
+      if (formasApi.length > 0) opcionesForma.value = formasApi
+
+      const pisosApi = raw
+        .filter((item) => ['piso', 'pisos'].includes(normalizarCategoria(item.category)))
+        .map((item) => ({
+          label: item.name ?? item.label,
+          valor: item.name ?? item.valor,
+          extraPrecio: Number(item.extra_price ?? item.extraPrecio ?? 0),
+        }))
+      if (pisosApi.length > 0) opcionesPisos.value = pisosApi
+
+      const tamanosApi = raw
+        .filter((item) => ['tamano', 'tamanos', 'tamaño', 'tamaños'].includes(normalizarCategoria(item.category)))
+        .map((item) => ({
+          label: item.name ?? item.label,
+          porciones: item.porciones ?? '',
+          valor: item.name ?? item.valor,
+          precio: Number(item.extra_price ?? item.precio ?? 0),
+        }))
+      if (tamanosApi.length > 0) opcionesTamano.value = tamanosApi
+
+      const decoracionesApi = raw
+        .filter((item) => ['decoracion', 'decoraciones'].includes(normalizarCategoria(item.category)))
+        .map((item) => ({
+          label: item.name ?? item.label,
+          valor: item.name ?? item.valor,
+        }))
+      if (decoracionesApi.length > 0) opcionesDecoracion.value = decoracionesApi
+
+      const rellenosApi = raw
+        .filter((item) => ['relleno', 'rellenos'].includes(normalizarCategoria(item.category)))
+        .map((item) => ({
+          label: item.name ?? item.label,
+          valor: item.name ?? item.valor,
+        }))
+      if (rellenosApi.length > 0) opcionesRelleno.value = rellenosApi
+    } else {
+      const data = raw ?? {}
+      opcionesTematicas.value =
+        Array.isArray(data.tematicas) && data.tematicas.length > 0 ? data.tematicas : [...ocasionesPorDefecto]
+      if (Array.isArray(data.formas) && data.formas.length > 0) opcionesForma.value = data.formas
+      if (Array.isArray(data.pisos) && data.pisos.length > 0) opcionesPisos.value = data.pisos
+      if (Array.isArray(data.tamanos) && data.tamanos.length > 0) opcionesTamano.value = data.tamanos
+      if (Array.isArray(data.decoraciones) && data.decoraciones.length > 0) opcionesDecoracion.value = data.decoraciones
+      if (Array.isArray(data.rellenos) && data.rellenos.length > 0) opcionesRelleno.value = data.rellenos
+      if (Array.isArray(data.sugerencias) && data.sugerencias.length > 0) chipsSugerenciasApi.value = data.sugerencias
+    }
 
     if (opcionesTematicas.value.length > 0 && !opcionesTematicas.value.some((t) => t.id === tematicaSeleccionada.value)) {
       tematicaSeleccionada.value = opcionesTematicas.value[0].id
@@ -335,6 +443,7 @@ const cargarOpcionesPersonalizacion = async () => {
     await actualizarPrecioDesdeBackend()
   } catch (err) {
     console.error('Error al cargar opciones de personalización:', err)
+    precioServidor.value = calcularPrecioEstimadoLocal()
   }
 }
 
@@ -360,13 +469,11 @@ const usarOtraOcasionLibre = () => {
   sinDedicatoria.value = false
   saludoPredeterminado.value = ''
 }
-
 const activarSinDedicatoria = () => {
   sinDedicatoria.value = true
   saludoPredeterminado.value = ''
   nombreHomenajeado.value = ''
 }
-
 const restaurarSaludoOcasion = () => {
   sinDedicatoria.value = false
   saludoPredeterminado.value = tematicaActualObj.value.frasePorDefecto || ''
@@ -422,7 +529,7 @@ const mapearTortaHistorial = (item, idx = 0) => {
     reutilizaciones: Number(item.reutilizaciones ?? item.reutilizaciones_count ?? 0),
     es_top_premio: Boolean(item.es_top_premio ?? item.premio_otorgado ?? false),
     premio_texto: item.premio_texto || '',
-    imagen: resolverImagenProducto(item.imagen || item.image_url || item.foto_url)
+    imagen: resolverImagenProducto(item.imagen || item.image_url || item.foto_url),
   }
 }
 
@@ -430,7 +537,6 @@ const cargarHistorialUsuarios = async () => {
   cargandoHistorial.value = true
   errorHistorial.value = ''
   const endpoints = ['/cakes/history', '/cakes/community', '/cakes']
-
   for (const ep of endpoints) {
     try {
       const res = await api.get(ep)
@@ -444,7 +550,6 @@ const cargarHistorialUsuarios = async () => {
       // Intenta el siguiente endpoint disponible
     }
   }
-
   historialTortasUsuarios.value = []
   errorHistorial.value = 'No se pudo consultar el historial de tortas desde el servidor.'
   cargandoHistorial.value = false
@@ -468,7 +573,6 @@ const registrarReutilizacionEnServidor = async (tortaItem) => {
 
 const seleccionarTortaHistorial = async (tortaItem) => {
   await registrarReutilizacionEnServidor(tortaItem)
-
   if (opcionesForma.value.some((f) => f.valor === tortaItem.forma)) {
     configuracion.forma = tortaItem.forma
   }
@@ -499,7 +603,6 @@ const seleccionarTortaHistorial = async (tortaItem) => {
   if (!especificacionExtra.value.trim()) {
     especificacionExtra.value = `Basada en diseño de ${tortaItem.usuario}`
   }
-
   imagenGeneradaUrl.value = tortaItem.imagen
   disenoGenerado.value = false
   resumenGenerado.value = null
@@ -509,7 +612,6 @@ const seleccionarTortaHistorial = async (tortaItem) => {
 
 const agregarDirectoDesdeHistorial = async (tortaItem) => {
   await registrarReutilizacionEnServidor(tortaItem)
-
   const item = {
     id: `torta-hist-${Date.now()}`,
     nombre: `${tortaItem.titulo} · ${tortaItem.sabor} / ${tortaItem.relleno} (De: ${tortaItem.usuario})`,
@@ -517,15 +619,13 @@ const agregarDirectoDesdeHistorial = async (tortaItem) => {
     cantidad: 1,
     imagen: tortaItem.imagen,
     esPersonalizada: true,
-    tipo: 'personalizada'
+    tipo: 'personalizada',
   }
-
   if (cartStore.addToCart) {
     cartStore.addToCart(item)
   } else if (cartStore.items) {
     cartStore.items.push(item)
   }
-
   mostrarModalHistorial.value = false
   router.push('/carrito')
 }
@@ -553,9 +653,8 @@ const extraerPromptDeFoto = async (file) => {
     formData.append('contexto', tematicaActualObj.value.label)
 
     const res = await api.post('/cakes/extract-guide-prompt', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
+      headers: { 'Content-Type': 'multipart/form-data' },
     })
-
     const extraido = (res.data?.guide_prompt || '').trim()
     promptExtraido.value = extraido || `Estilo visual de ${file.name} adaptado a ${tematicaActualObj.value.label}`
     promptListo.value = true
@@ -658,7 +757,7 @@ const generarDisenoIA = async () => {
       promptExtraido.value.trim() ? `Prompt extraido de foto: ${promptExtraido.value.trim()}` : '',
       detalleCombinadoCliente.value ? `Adicionales del cliente: ${detalleCombinadoCliente.value}` : '',
       edadCliente.value.trim() ? `Edad o numero: ${edadCliente.value.trim()}` : '',
-      fechaEntrega.value ? `Fecha de entrega o recojo: ${fechaEntrega.value}` : ''
+      fechaEntrega.value ? `Fecha de entrega o recojo: ${fechaEntrega.value}` : '',
     ].filter(Boolean)
 
     const formData = new FormData()
@@ -685,15 +784,13 @@ const generarDisenoIA = async () => {
     }
 
     const res = await api.post('/cakes/generate', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
+      headers: { 'Content-Type': 'multipart/form-data' },
     })
-
     const url = res.data?.image_url
     if (!url) throw new Error('No se recibió una imagen generada.')
 
     imagenGeneradaUrl.value = url
     disenoGenerado.value = true
-
     const precioFinal = Number(res.data?.cake?.precio ?? precioCalculado.value)
     if (precioFinal > 0) {
       precioServidor.value = precioFinal
@@ -711,7 +808,7 @@ const generarDisenoIA = async () => {
       dedicatoria: dedicatoriaCompleta.value,
       fechaEntrega: fechaEntrega.value,
       creador: nombreCreador.value.trim(),
-      precio: precioFinal
+      precio: precioFinal,
     }
 
     let tortaGuardada = res.data?.cake ? mapearTortaHistorial(res.data.cake) : null
@@ -730,7 +827,7 @@ const generarDisenoIA = async () => {
         dedicatoria: dedicatoriaCompleta.value || null,
         precio: precioFinal,
         image_url: url,
-        compartida_comunidad: true
+        compartida_comunidad: true,
       })
       if (saveRes.data?.data) {
         tortaGuardada = mapearTortaHistorial(saveRes.data.data)
@@ -740,7 +837,7 @@ const generarDisenoIA = async () => {
     if (tortaGuardada) {
       historialTortasUsuarios.value = [
         tortaGuardada,
-        ...historialTortasUsuarios.value.filter((t) => t.id !== tortaGuardada.id)
+        ...historialTortasUsuarios.value.filter((t) => t.id !== tortaGuardada.id),
       ]
       errorHistorial.value = ''
     }
@@ -769,7 +866,7 @@ const confirmarAgregarCarrito = async () => {
     cantidad: 1,
     imagen: imagenVistaPrevia.value,
     esPersonalizada: true,
-    tipo: 'personalizada'
+    tipo: 'personalizada',
   }
 
   if (cartStore.addToCart) {
@@ -777,7 +874,6 @@ const confirmarAgregarCarrito = async () => {
   } else if (cartStore.items) {
     cartStore.items.push(item)
   }
-
   mostrarModalAdvertencia.value = false
   router.push('/carrito')
 }
@@ -829,7 +925,6 @@ const reiniciarTodo = () => {
           >
             {{ vozActivada ? '🔊 Voz activa' : '🔇 Voz apagada' }}
           </button>
-
           <button
             type="button"
             class="btn btn-sm btn-marron-oscuro text-white rounded-pill px-3 fw-bold shadow-sm"
@@ -890,7 +985,6 @@ const reiniciarTodo = () => {
                 <div class="fw-bold text-marron mb-1">Tu vista previa aparecerá aquí</div>
                 Sube una foto de referencia o genera el diseño final.
               </div>
-
               <div v-if="cargandoIA" class="loading-overlay d-flex flex-column align-items-center justify-content-center">
                 <div class="spinner-border text-naranja mb-2" role="status"></div>
                 <span class="fw-bold text-marron small">Creando tu torta...</span>
@@ -1143,7 +1237,6 @@ const reiniciarTodo = () => {
                     </div>
                   </div>
                 </div>
-
                 <div class="mb-3">
                   <label class="fw-bold text-marron small d-block mb-1">Pisos y tamaño</label>
                   <div class="row g-2 mb-2">
@@ -1174,7 +1267,6 @@ const reiniciarTodo = () => {
                     </div>
                   </div>
                 </div>
-
                 <div class="row g-2">
                   <div class="col-12 col-sm-6">
                     <label class="fw-bold text-marron small d-block mb-1">Decoración</label>
@@ -1220,7 +1312,6 @@ const reiniciarTodo = () => {
                     placeholder="Ej. 5 años, 18 años, 25 años..."
                   >
                 </div>
-
                 <div class="mb-3">
                   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
                     <label class="fw-bold text-marron small m-0">Dedicatoria y nombre</label>
@@ -1275,7 +1366,6 @@ const reiniciarTodo = () => {
                     Vista previa de dedicatoria: {{ dedicatoriaCompleta }}
                   </div>
                 </div>
-
                 <div class="row g-2">
                   <div class="col-12 col-sm-6">
                     <label class="fw-bold text-marron small d-block mb-1">Fecha de entrega o recojo (opcional)</label>
@@ -1308,7 +1398,6 @@ const reiniciarTodo = () => {
               >
                 ← Anterior
               </button>
-
               <button
                 v-if="pasoActual < totalPasos"
                 type="button"
@@ -1317,7 +1406,6 @@ const reiniciarTodo = () => {
               >
                 Siguiente →
               </button>
-
               <button
                 v-else
                 type="button"
@@ -1415,7 +1503,11 @@ const reiniciarTodo = () => {
 .biscochito-gif-libre { width: 96px; height: 96px; object-fit: contain; background: transparent !important; border: none !important; box-shadow: none !important; border-radius: 0 !important; }
 .globo-dialogo { background-color: #FFF9F2; border-color: #F3D5B5 !important; opacity: 0; transform: translateY(8px) scale(0.98); }
 .globo-animado { animation: aparecerGlobo 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-@keyframes aparecerGlobo { 0% { opacity: 0; transform: translateY(10px) scale(0.96); } 70% { opacity: 1; transform: translateY(-2px) scale(1.01); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes aparecerGlobo {
+  0% { opacity: 0; transform: translateY(10px) scale(0.96); }
+  70% { opacity: 1; transform: translateY(-2px) scale(1.01); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
 .globo-cola { position: absolute; left: -9px; top: 22px; width: 16px; height: 16px; background-color: #FFF9F2; border-left: 1px solid #F3D5B5; border-bottom: 1px solid #F3D5B5; transform: rotate(45deg); }
 .drop-zone-card { border: 2px dashed transparent !important; transition: all 0.2s ease; }
 .drop-zone-activa { border-color: #E56A00 !important; background-color: #FFF9F3 !important; }
@@ -1423,7 +1515,9 @@ const reiniciarTodo = () => {
 .libro-hoja { min-height: 410px; display: flex; flex-direction: column; justify-content: space-between; }
 .pagina-pill { width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; background-color: #FFFDFB; color: #4B2E20; border: 1px solid #E56A00; }
 .pagina-pill.activa { background-color: #E56A00; color: #FFFFFF; }
-@media (min-width: 992px) { .lg-sticky-preview { position: sticky; top: 1.25rem; } }
+@media (min-width: 992px) {
+  .lg-sticky-preview { position: sticky; top: 1.25rem; }
+}
 .card-opcion-paso { transition: all 0.2s ease; background-color: #FFFFFF; }
 .card-opcion-paso:hover { border-color: #E56A00 !important; transform: translateY(-2px); }
 .card-opcion-paso.activa { border-color: #E56A00 !important; background-color: #FFF6EE !important; box-shadow: 0 0 0 1px #E56A00; }
