@@ -58,3 +58,9 @@ Interfaz web desacoplada de **Pastelería Diogo**, construida con **Vue.js** y *
 1. Levantar la base de datos MySQL con Docker desde el repositorio del backend (`docker compose up -d`).
 2. Iniciar el servidor de Laravel (`php artisan serve`).
 3. Iniciar el servidor del frontend (`npm run dev`).
+
+## 📝 Historial de Versiones
+
+### v1.1.0 — Audio en los 5 pisos de personalización y tema oscuro
+- **Audio en personalización (5 pisos):** Se incorporó soporte de audio en los 5 pisos del módulo de personalización de tortas.
+- **Tema oscuro:** Se implementó el modo/tema oscuro en la interfaz del sistema.
