@@ -1,17 +1,17 @@
-# 🎂 Pastelería Diogo — Frontend (Vue.js + Vite)
+# Pastelería Diogo — Frontend (Vue.js + Vite)
 
 Interfaz web desacoplada de **Pastelería Diogo**, construida con **Vue.js** y **Vite**, conectada al backend API en **Laravel**. Permite explorar el catálogo de productos, gestionar el carrito y pedidos, enviar reclamos y utilizar el flujo interactivo de diseño de tortas personalizado con IA.
 
 ---
 
-## 🏗️ Arquitectura Desacoplada
+## Arquitectura Desacoplada
 
 - **Frontend (`SISTEMA-DE-PASTELERIA-DIOGO-FRONTEND`):** Interfaz de usuario en Vue.js + Vite.
 - **Backend y Base de Datos (`pasteleria-diogo-backend`):** API en Laravel + MySQL 8.0 en Docker (`mysql_sistema`).
 
 ---
 
-## ⚙️ Requisitos e Instalación Local
+## Requisitos e Instalación Local
 
 ### Requisitos previos
 - Node.js (versión LTS recomendada) y npm
@@ -43,7 +43,7 @@ Interfaz web desacoplada de **Pastelería Diogo**, construida con **Vue.js** y *
 
 ---
 
-## 📁 Estructura Principal del Frontend
+## Estructura Principal del Frontend
 
 ```text
 SISTEMA-DE-PASTELERIA-DIOGO-FRONTEND/
@@ -128,13 +128,13 @@ SISTEMA-DE-PASTELERIA-DIOGO-FRONTEND/
 
 ---
 
-## 🔗 Flujo de Trabajo Completo (Backend + Base de Datos + Frontend)
+## Flujo de Trabajo Completo (Backend + Base de Datos + Frontend)
 
 1. Levantar la base de datos MySQL con Docker desde el repositorio del backend (`docker compose up -d`).
 2. Iniciar el servidor de Laravel (`php artisan serve`).
 3. Iniciar el servidor del frontend (`npm run dev`).
 
-## 📋 Historial de Versiones
+## Historial de Versiones
 
 ### v1.0.0 — Diseño inicial de la página principal (04/06/2026)
 - Estructura inicial de la página principal (encabezado, navegación, buscador, categorías, banner y ubicación en Huancayo, Perú).
