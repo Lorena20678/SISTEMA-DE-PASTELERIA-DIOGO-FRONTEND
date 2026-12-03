@@ -45,11 +45,86 @@ Interfaz web desacoplada de **Pastelería Diogo**, construida con **Vue.js** y *
 
 ## 📁 Estructura Principal del Frontend
 
-- `src/` — Componentes, vistas, rutas, estado y servicios de consumo de la API de Pastelería Diogo.
-- `public/` — Recursos estáticos públicos.
-- `index.html` — Plantilla HTML principal.
-- `vite.config.ts` — Configuración de Vite.
-- `package.json` — Scripts y dependencias del proyecto.
+```text
+SISTEMA-DE-PASTELERIA-DIOGO-FRONTEND/
+├── public/
+│   ├── images/
+│   ├── personalizar/
+│   ├── videos/
+│   ├── A.png … E.png
+│   ├── caramelo.png
+│   ├── corazon.png
+│   ├── decoracion.png
+│   ├── estrella.png
+│   ├── favicon.ico
+│   ├── logo-diogo.png
+│   ├── pack_cupcake.jpg
+│   ├── pastel.png
+│   ├── torta_futbol.jpg
+│   ├── torta_spayderman.jpg
+│   ├── torta_unicornio.jpg
+│   ├── torta.png
+│   └── tortas_grandes.jpg
+├── src/
+│   ├── assets/
+│   │   ├── base.css
+│   │   ├── logo.svg
+│   │   └── main.css
+│   ├── components/
+│   │   ├── icons/
+│   │   │   ├── IconCommunity.vue
+│   │   │   ├── IconDocumentation.vue
+│   │   │   ├── IconEcosystem.vue
+│   │   │   ├── IconSupport.vue
+│   │   │   └── IconTooling.vue
+│   │   ├── CakeHistoryModal.vue
+│   │   ├── HelloWorld.vue
+│   │   ├── Navbar.vue
+│   │   ├── SplashView.vue
+│   │   ├── TheWelcome.vue
+│   │   └── WelcomeItem.vue
+│   ├── data/
+│   │   └── tortasComunidadData.js
+│   ├── router/
+│   │   └── index.js
+│   ├── services/
+│   │   └── api.js
+│   ├── stores/
+│   │   ├── cart.js
+│   │   └── productStore.js
+│   ├── views/
+│   │   ├── AboutView.vue
+│   │   ├── CartView.vue
+│   │   ├── CatalogView.vue
+│   │   ├── CheckoutView.vue
+│   │   ├── CustomCakeView.vue
+│   │   ├── HomeView.vue
+│   │   ├── LibroReclamacionesView.vue
+│   │   ├── LoginView.vue
+│   │   ├── PrivacidadView.vue
+│   │   ├── ProfileView.vue
+│   │   ├── PromotionsView.vue
+│   │   ├── RegisterView.vue
+│   │   └── TerminosView.vue
+│   ├── App.vue
+│   └── main.js
+├── index.html
+├── package.json
+├── package-lock.json
+├── README.md
+├── tsconfig.json
+├── tsconfig.app.json
+├── tsconfig.node.json
+└── vite.config.ts
+```
+
+- `src/views/` — Vistas principales de la aplicación (`HomeView.vue`, `CatalogView.vue`, `CustomCakeView.vue`, `CartView.vue`, `CheckoutView.vue`, `PromotionsView.vue`, `LoginView.vue`, `RegisterView.vue`, `ProfileView.vue`, `AboutView.vue`, `LibroReclamacionesView.vue`, `PrivacidadView.vue`, `TerminosView.vue`).
+- `src/components/` — Componentes reutilizables (`Navbar.vue`, `CakeHistoryModal.vue`, `SplashView.vue`, e iconos en `icons/`).
+- `src/stores/` — Estado global de la aplicación (`cart.js`, `productStore.js`).
+- `src/services/api.js` — Servicio de conexión hacia la API del backend en Laravel.
+- `src/router/index.js` — Configuración de rutas de navegación.
+- `src/data/tortasComunidadData.js` — Datos de apoyo para tortas de la comunidad.
+- `public/` — Recursos estáticos, logotipo (`logo-diogo.png`), imágenes de tortas/elementos y carpetas `images/`, `personalizar/` y `videos/`.
 
 ---
 
