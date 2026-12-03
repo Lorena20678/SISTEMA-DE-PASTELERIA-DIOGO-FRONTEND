@@ -61,27 +61,22 @@ Interfaz web desacoplada de **Pastelería Diogo**, construida con **Vue.js** y *
 
 ## 📋 Historial de Versiones
 
-### v1.4.0 — Guía por voz con Biscochito, Tema Oscuro Global e Historial Real (01/12/2026 – 02/12/2026)
-- **Guía por voz con Biscochito:** Integración de audio en cada uno de los cinco pasos del módulo de personalización de tortas para orientar a los usuarios que no sepan cómo continuar.
-- **Tema oscuro global (`tema-oscuro-global`):** Activación y persistencia en `localStorage` desde el interruptor de foco en `Navbar.vue`, adaptando vistas, catálogo, promociones y el modal del historial de tortas.
-- **Historial real de tortas:** Eliminación de registros ficticios para consultar, mostrar y reutilizar los diseños reales guardados en la base de datos.
-- **Página principal, promociones y ajustes de compra:** Identidad visual **DIOGO** (`logo.png`), barra de navegación con buscador, barra superior (Huancayo, Perú y contacto), menú de categorías, banner «Diseño de Tortas» con botón «Pedir Ahora», galería animada de 11 imágenes, sección de video («Mira cómo se hace una torta»), vista `promociones.blade.php` y ajustes de filtros, precios dinámicos y subtotales del carrito.
+### v1.0.0 — Diseño inicial de la página principal (04/06/2026)
+- Estructura inicial de la página principal (encabezado, navegación, buscador, categorías, banner y ubicación en Huancayo, Perú).
+
+### v1.1.0 — Identidad y metodología del proyecto (09/2026)
+- Definición del nombre **Diogo**, propuesta de valor, modelo de innovación y criterios de interfaz (paleta cálida en tonos marrón, naranja, rojo, amarillo y verde, con fondos crema).
+
+### v1.2.0 — Propuesta visual del diseñador de tortas (27/10/2026)
+- Planteamiento visual de opciones de tortas, rellenos, tamaños y elementos interactivos de personalización.
 
 ### v1.3.0 — Diseñador con IA, interfaces y retroalimentación de usuarios (12/11/2026 – 30/11/2026)
 - **Módulo de diseño de tortas con IA:** Trabajo en `CustomCakeView.vue` y formulario de creación de pasteles (tamaño, sabor, relleno, cobertura, decoración, referencia y vista previa).
 - **Interfaces, carrito y checkout:** Avances en vistas de Inicio, Catálogo, Detalle de producto, Carrito, Login, Registro, Mis pedidos, Contactos, Nosotros, precarga de mapas y lógica de pagos.
 - **Encuesta de retroalimentación (18/11/2026):** Recopilación de observaciones de usuarios para guiar mejoras de usabilidad e interfaz.
 
-### v1.2.0 — Propuesta visual del diseñador de tortas (27/10/2026)
-- Planteamiento visual de opciones de tortas, rellenos, tamaños y elementos interactivos de personalización.
-
-### v1.1.0 — Identidad y metodología del proyecto (09/2026)
-- Definición del nombre **Diogo**, propuesta de valor, modelo de innovación y criterios de interfaz (paleta cálida en tonos marrón, naranja, rojo, amarillo y verde, con fondos crema).
-
-### v1.0.0 — Diseño inicial de la página principal (04/06/2026)
-- Estructura inicial de la página principal (encabezado, navegación, buscador, categorías, banner y ubicación en Huancayo, Perú).
-
-### Funcionalidades pendientes o por verificar
-- Sección de pasteles más vendidos con fila adicional y botones «Comprar ahora» (pendiente de confirmar).
-- Integración completa del formulario de pedidos con Google Maps, cotización/confirmación en pantalla y animación de Mochi en motocicleta.
-- Conexión total de cupones promocionales, favoritos y panel administrativo en el flujo completo.
+### v1.4.0 — Guía por voz con Biscochito, Tema Oscuro Global e Historial Real (01/12/2026 – 02/12/2026)
+- **Guía por voz con Biscochito:** Integración de audio en cada uno de los cinco pasos del módulo de personalización de tortas para orientar a los usuarios que no sepan cómo continuar.
+- **Tema oscuro global (`tema-oscuro-global`):** Activación y persistencia en `localStorage` desde el interruptor de foco en `Navbar.vue`, adaptando vistas, catálogo, promociones y el modal del historial de tortas.
+- **Historial real de tortas:** Eliminación de registros ficticios para consultar, mostrar y reutilizar los diseños reales guardados en la base de datos.
+- **Página principal, promociones y ajustes de compra:** Identidad visual **DIOGO** (`logo.png`), barra de navegación con buscador, barra superior (Huancayo, Perú y contacto), menú de categorías, banner «Diseño de Tortas» con botón «Pedir Ahora», galería animada de 11 imágenes, sección de video («Mira cómo se hace una torta»), vista `promociones.blade.php` y ajustes de filtros, precios dinámicos y subtotales del carrito.
