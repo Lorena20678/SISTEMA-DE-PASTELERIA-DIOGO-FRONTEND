@@ -2,12 +2,11 @@
 import { ref, onMounted, computed, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCartStore } from '@/stores/cart'
-import api from '@/services/api' // Instancia configurada de Axios con baseURL e Interceptors
+import api from '@/services/api'
 
 const router = useRouter()
 const cartStore = useCartStore()
 
-// Datos del cliente y entrega
 const cliente = ref({
   id: null,
   name: '',
@@ -27,13 +26,11 @@ const cliente = ref({
   nombreTarjeta: ''
 })
 
-// Estados de la UI
 const cargando = ref(false)
 const buscandoDireccion = ref(false)
 const errorMessage = ref('')
 const mostrarModalExito = ref(false)
 
-// Respaldo de datos de la orden para el modal tras limpiar el carrito
 const resumenPedidoExito = ref({
   esPersonalizada: false,
   tiempoEstimadoTexto: '',
@@ -45,74 +42,46 @@ const resumenPedidoExito = ref({
 let mapa = null
 let marcador = null
 
-// Detección de pedido personalizado
-const tieneTortaPersonalizada = computed(() => {
-  if (cartStore.tienePersonalizada) return true
+const tieneTortaPersonalizada = computed(() => Boolean(cartStore.tienePersonalizada))
 
-  return cartStore.items.some(item => {
-    const nombre = (item.nombre || item.name || '').toLowerCase()
-    return (
-      item.esPersonalizada === true ||
-      item.tipo === 'personalizada' ||
-      nombre.includes('personalizad') ||
-      nombre.includes('diseño exclusivo')
-    )
-  })
-})
-
-// Detección de pedido mixto
 const esPedidoMixto = computed(() => {
-  const tieneNormales = cartStore.items.some(item => {
-    const nombre = (item.nombre || item.name || '').toLowerCase()
-    return !item.esPersonalizada && item.tipo !== 'personalizada' && !nombre.includes('personalizad')
-  })
+  const tieneNormales = cartStore.items.some(
+    (item) => !Boolean(item.esPersonalizada || item.tipo === 'personalizada')
+  )
   return tieneTortaPersonalizada.value && tieneNormales
 })
 
-// Fecha mínima de entrega: Hoy + 14 días (2 semanas)
 const fechaMinimaEntrega = computed(() => {
   const hoy = new Date()
   hoy.setDate(hoy.getDate() + 14)
   return hoy.toISOString().split('T')[0]
 })
 
-// Cargar perfil del usuario
 const cargarPerfilUsuario = async () => {
   try {
     const response = await api.get('/user/profile')
-    if (response.data) {
-      cliente.value.id = response.data.id
-      cliente.value.name = response.data.name || response.data.nombre
-      cliente.value.email = response.data.email
-      if (response.data.phone || response.data.telefono) {
-        cliente.value.telefono = response.data.phone || response.data.telefono
+    const perfil = response.data?.user ?? response.data
+    if (perfil) {
+      cliente.value.id = perfil.id ?? null
+      cliente.value.name = perfil.name || perfil.nombre || ''
+      cliente.value.email = perfil.email || ''
+      if (perfil.phone || perfil.telefono) {
+        cliente.value.telefono = perfil.phone || perfil.telefono
       }
-      if (response.data.address) {
-        cliente.value.direccion = response.data.address
+      if (perfil.address) {
+        cliente.value.direccion = perfil.address
       }
     }
   } catch (error) {
-    console.warn('No se pudo obtener el perfil remoto. Usando datos locales del localStorage.', error)
-    
-    // RESPALDO: Obtener usuario guardado en el navegador durante el login
-    const userLocal = JSON.parse(localStorage.getItem('user') || '{}')
-    if (userLocal) {
-      cliente.value.id = userLocal.id || null
-      cliente.value.name = userLocal.name || userLocal.nombre || ''
-      cliente.value.email = userLocal.email || ''
-      cliente.value.telefono = userLocal.phone || userLocal.telefono || ''
-    }
-
-    const direccionLocal = localStorage.getItem('user_default_address')
-    if (direccionLocal) {
-      cliente.value.direccion = direccionLocal
-    }
+    console.warn('No se pudo obtener el perfil remoto.', error)
   }
 }
 
 onMounted(async () => {
   await cargarPerfilUsuario()
-  cliente.value.fechaEntrega = fechaMinimaEntrega.value
+  if (tieneTortaPersonalizada.value && !cliente.value.fechaEntrega) {
+    cliente.value.fechaEntrega = fechaMinimaEntrega.value
+  }
 
   await cargarLeaflet()
   await nextTick()
@@ -164,7 +133,9 @@ const initMap = () => {
 const obtenerDireccion = async (lat, lng) => {
   buscandoDireccion.value = true
   try {
-    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`)
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`
+    )
     const data = await res.json()
     if (data && data.display_name) {
       cliente.value.direccion = data.display_name
@@ -211,16 +182,11 @@ const procesarPago = async () => {
     }
   }
 
-  resumenPedidoExito.value = {
-    esPersonalizada: tieneTortaPersonalizada.value,
-    tiempoEstimadoTexto: cartStore.tiempoEntregaEstimadoTexto || '30 - 45 min',
-    tieneParaHornear: cartStore.tieneParaHornear,
-    fechaEntrega: cliente.value.fechaEntrega,
-    horaEntrega: cliente.value.horaEntrega
-  }
+  const tiempoEstimadoActual = cartStore.tiempoEntregaEstimadoTexto
+  const tieneHorneoActual = Boolean(cartStore.tieneParaHornear)
+  const personalizadaActual = tieneTortaPersonalizada.value
 
   const ordenData = {
-    user_id: cliente.value.id,
     customer_name: cliente.value.name,
     customer_email: cliente.value.email,
     customer_phone: cliente.value.telefono,
@@ -228,32 +194,44 @@ const procesarPago = async () => {
     delivery_address: cliente.value.direccion,
     latitude: cliente.value.lat,
     longitude: cliente.value.lng,
-    is_custom_order: tieneTortaPersonalizada.value,
-    scheduled_date: tieneTortaPersonalizada.value ? cliente.value.fechaEntrega : null,
-    scheduled_time: tieneTortaPersonalizada.value ? cliente.value.horaEntrega : null,
+    is_custom_order: personalizadaActual,
+    scheduled_date: personalizadaActual ? cliente.value.fechaEntrega : null,
+    scheduled_time: personalizadaActual ? cliente.value.horaEntrega : null,
     payment_method: cliente.value.metodoPago,
-    payment_details: cliente.value.metodoPago === 'yape' 
-      ? { phone: cliente.value.celularYape, approval_code: cliente.value.codigoYape }
-      : { card_number: cliente.value.numeroTarjeta, exp: cliente.value.expiracionTarjeta },
-    subtotal: cartStore.subtotalPrice || cartStore.totalPrice,
-    total: cartStore.totalPrice || cartStore.subtotalPrice,
-    total_price: cartStore.totalPrice || cartStore.subtotalPrice,
-    items: cartStore.items.map(item => ({
+    payment_details:
+      cliente.value.metodoPago === 'yape'
+        ? { phone: cliente.value.celularYape, approval_code: cliente.value.codigoYape }
+        : { card_number: cliente.value.numeroTarjeta, exp: cliente.value.expiracionTarjeta },
+    items: cartStore.items.map((item) => ({
+      id: item.id,
       productoId: item.id,
       nombre: item.nombre || item.name,
       cantidad: item.cantidad || item.quantity || 1,
-      precioUnitario: Number(item.precioActual || item.precio || item.price || 0),
-      esPersonalizada: item.esPersonalizada || false
+      esPersonalizada: Boolean(item.esPersonalizada || item.tipo === 'personalizada'),
+      es_personalizada: Boolean(item.esPersonalizada || item.tipo === 'personalizada'),
+      requierePreparacion: Boolean(item.requierePreparacion || item.estado === 'a_preparar'),
+      requiere_preparacion: Boolean(item.requierePreparacion || item.estado === 'a_preparar')
     }))
   }
 
   try {
-    await api.post('/orders', ordenData)
+    const response = await api.post('/orders', ordenData)
+    const ordenGuardada = response.data?.order ?? response.data?.data ?? {}
+
+    resumenPedidoExito.value = {
+      esPersonalizada: Boolean(ordenGuardada.is_custom_order ?? personalizadaActual),
+      tiempoEstimadoTexto: ordenGuardada.estimated_delivery_text || tiempoEstimadoActual,
+      tieneParaHornear: Boolean(ordenGuardada.requires_baking ?? tieneHorneoActual),
+      fechaEntrega: ordenGuardada.scheduled_date || cliente.value.fechaEntrega,
+      horaEntrega: ordenGuardada.scheduled_time || cliente.value.horaEntrega
+    }
+
     if (cartStore.clearCart) cartStore.clearCart()
     mostrarModalExito.value = true
   } catch (error) {
     console.error('Error al guardar pedido en BD:', error)
-    errorMessage.value = error.response?.data?.message || 'Ocurrió un error al procesar tu pedido en la base de datos.'
+    errorMessage.value =
+      error.response?.data?.message || 'Ocurrió un error al procesar tu pedido en la base de datos.'
   } finally {
     cargando.value = false
   }
@@ -279,7 +257,7 @@ const irAlInicio = () => {
         <div class="col-12 col-lg-5">
           <div class="card border-0 shadow-sm rounded-4 bg-white p-4">
             <h4 class="fw-bold text-marron mb-3">Resumen de Productos</h4>
-            
+
             <div v-if="tieneTortaPersonalizada" class="alert alert-warning border-0 rounded-3 mb-3 small text-marron bg-warning-subtle">
               <i class="bi bi-calendar-event-fill me-1 text-warning"></i>
               <strong>Pedido Programado:</strong>
@@ -305,22 +283,51 @@ const irAlInicio = () => {
                   <tr v-for="item in cartStore.items" :key="item.id">
                     <td>
                       <span class="fw-bold text-marron d-block">{{ item.nombre || item.name }}</span>
-                      <span v-if="item.esPersonalizada || item.tipo === 'personalizada' || (item.nombre || '').toLowerCase().includes('personalizad')" class="badge bg-naranja style-micro">Diseño Exclusivo</span>
-                      <span v-else-if="item.requierePreparacion || item.estado === 'a_preparar'" class="badge bg-warning text-dark style-micro">⏳ Horneo en Día</span>
+                      <span
+                        v-if="item.esPersonalizada || item.tipo === 'personalizada'"
+                        class="badge bg-naranja style-micro"
+                      >
+                        Diseño Exclusivo
+                      </span>
+                      <span
+                        v-else-if="item.requierePreparacion || item.estado === 'a_preparar'"
+                        class="badge bg-warning text-dark style-micro"
+                      >
+                        ⏳ Horneo en Día
+                      </span>
                       <span v-else class="badge bg-secondary style-micro">🟢 Stock Listo</span>
                     </td>
-                    <td class="text-center text-nowrap">S/ {{ Number(item.precioActual || item.precio || item.price || 0).toFixed(2) }}</td>
-                    
+                    <td class="text-center text-nowrap">
+                      S/ {{ Number(item.precioActual ?? item.precio ?? item.price ?? 0).toFixed(2) }}
+                    </td>
+
                     <td class="text-center">
                       <div class="d-flex align-items-center justify-content-center gap-1">
-                        <button @click="cartStore.updateQuantity(item.id, -1)" class="btn btn-sm btn-outline-secondary py-0 px-1 border-0">-</button>
+                        <button
+                          type="button"
+                          @click="cartStore.updateQuantity(item.id, -1)"
+                          class="btn btn-sm btn-outline-secondary py-0 px-1 border-0"
+                        >
+                          -
+                        </button>
                         <span class="fw-bold">{{ item.cantidad || item.quantity || 1 }}</span>
-                        <button @click="cartStore.updateQuantity(item.id, 1)" class="btn btn-sm btn-outline-secondary py-0 px-1 border-0">+</button>
+                        <button
+                          type="button"
+                          @click="cartStore.updateQuantity(item.id, 1)"
+                          class="btn btn-sm btn-outline-secondary py-0 px-1 border-0"
+                        >
+                          +
+                        </button>
                       </div>
                     </td>
 
                     <td class="text-end fw-bold text-naranja text-nowrap">
-                      S/ {{ ((Number(item.precioActual || item.precio || item.price || 0)) * (item.cantidad || item.quantity || 1)).toFixed(2) }}
+                      S/ {{
+                        (
+                          Number(item.precioActual ?? item.precio ?? item.price ?? 0) *
+                          (Number(item.cantidad ?? item.quantity) || 1)
+                        ).toFixed(2)
+                      }}
                     </td>
                   </tr>
                 </tbody>
@@ -336,7 +343,9 @@ const irAlInicio = () => {
 
             <div class="d-flex justify-content-between align-items-center fs-5 fw-bold text-marron">
               <span>Total a Pagar:</span>
-              <span class="text-naranja fs-4">S/ {{ Number(cartStore.totalPrice || cartStore.subtotalPrice || 0).toFixed(2) }}</span>
+              <span class="text-naranja fs-4">
+                S/ {{ Number(cartStore.totalPrice || cartStore.subtotalPrice || 0).toFixed(2) }}
+              </span>
             </div>
           </div>
         </div>
@@ -344,7 +353,7 @@ const irAlInicio = () => {
         <!-- COLUMNA DERECHA: ENVÍO Y PAGO -->
         <div class="col-12 col-lg-7">
           <div class="card border-0 shadow-sm rounded-4 bg-white p-4">
-            
+
             <div class="p-3 bg-crema-suave rounded-3 mb-4 d-flex justify-content-between align-items-center">
               <div>
                 <span class="text-muted small d-block">Cliente Autenticado:</span>
@@ -355,37 +364,35 @@ const irAlInicio = () => {
 
             <form @submit.prevent="procesarPago">
 
-              <!-- CAMPO DE TELÉFONO DE CONTACTO -->
               <div class="mb-4">
                 <label class="form-label fw-bold text-marron small">Teléfono de Contacto *</label>
                 <div class="input-group">
                   <span class="input-group-text bg-light border-end-0 text-naranja">
                     <i class="bi bi-telephone-fill"></i>
                   </span>
-                  <input 
-                    type="tel" 
-                    v-model="cliente.telefono" 
-                    class="form-control bg-light border-start-0 text-marron fw-semibold" 
-                    placeholder="Ej. 912345678" 
-                    maxlength="9" 
+                  <input
+                    type="tel"
+                    v-model="cliente.telefono"
+                    class="form-control bg-light border-start-0 text-marron fw-semibold"
+                    placeholder="Ej. 912345678"
+                    maxlength="9"
                     required
                   >
                 </div>
               </div>
 
-              <!-- SELECCIÓN DE FECHA (PRODUCTO PERSONALIZADO) -->
               <div v-if="tieneTortaPersonalizada" class="p-3 bg-light border border-warning rounded-3 mb-4 shadow-sm">
                 <h6 class="fw-bold text-marron mb-2">Agenda la entrega de tu Pedido</h6>
                 <p class="text-muted small mb-3">
                   Los diseños a medida requieren un mínimo de 14 días de elaboración. Todos los ítems de tu carrito llegarán juntos el día seleccionado.
                 </p>
-                
+
                 <div class="row g-3">
                   <div class="col-md-6">
                     <label class="form-label fw-bold text-marron small">Fecha de Entrega *</label>
-                    <input 
-                      type="date" 
-                      v-model="cliente.fechaEntrega" 
+                    <input
+                      type="date"
+                      v-model="cliente.fechaEntrega"
                       :min="fechaMinimaEntrega"
                       class="form-control border-warning"
                       required
@@ -402,12 +409,11 @@ const irAlInicio = () => {
                 </div>
               </div>
 
-              <!-- MAPA DE UBICACIÓN (Precargado con la dirección predeterminada del perfil) -->
               <div class="mb-4">
                 <label class="form-label fw-bold text-marron small mb-1">
-                 Ubicación exacta para el envío (Precargada desde tu perfil)
+                  Ubicación exacta para el envío (Precargada desde tu perfil)
                 </label>
-                
+
                 <div id="mapa-delivery" class="rounded-3 border mb-2" style="height: 220px; width: 100%; z-index: 1;"></div>
 
                 <div class="input-group">
@@ -415,19 +421,18 @@ const irAlInicio = () => {
                     <span v-if="buscandoDireccion" class="spinner-border spinner-border-sm"></span>
                     <i v-else class="bi bi-geo-alt-fill"></i>
                   </span>
-                  <input 
-                    type="text" 
-                    v-model="cliente.direccion" 
-                    class="form-control bg-light border-start-0 text-marron fw-semibold small" 
+                  <input
+                    type="text"
+                    v-model="cliente.direccion"
+                    class="form-control bg-light border-start-0 text-marron fw-semibold small"
                     placeholder="Puedes ajustar la dirección o mover el pin en el mapa"
                   >
                 </div>
               </div>
 
-              <!-- MÉTODOS DE PAGO -->
               <div class="mb-4">
                 <label class="form-label fw-bold text-marron small mb-2">Método de Pago *</label>
-                
+
                 <div class="d-flex gap-3 mb-3">
                   <div class="form-check form-check-inline">
                     <input class="form-check-input" type="radio" value="yape" v-model="cliente.metodoPago" id="pagoYape">
@@ -439,7 +444,6 @@ const irAlInicio = () => {
                   </div>
                 </div>
 
-                <!-- FORMULARIO YAPE -->
                 <div v-if="cliente.metodoPago === 'yape'" class="p-3 border rounded-3 bg-light">
                   <div class="row g-3">
                     <div class="col-md-6">
@@ -453,7 +457,6 @@ const irAlInicio = () => {
                   </div>
                 </div>
 
-                <!-- FORMULARIO TARJETA -->
                 <div v-if="cliente.metodoPago === 'tarjeta'" class="p-3 border rounded-3 bg-light">
                   <div class="row g-3">
                     <div class="col-12">
@@ -474,12 +477,10 @@ const irAlInicio = () => {
                     </div>
                   </div>
                 </div>
-
               </div>
 
-              <!-- BOTÓN FINAL -->
-              <button 
-                type="submit" 
+              <button
+                type="submit"
                 class="btn btn-naranja w-100 fw-bold py-3 rounded-3 fs-5 shadow-sm d-flex align-items-center justify-content-center gap-2"
                 :disabled="cargando || cartStore.items.length === 0"
               >
@@ -496,12 +497,11 @@ const irAlInicio = () => {
     <!-- MODAL DE CONFIRMACIÓN -->
     <div v-if="mostrarModalExito" class="modal-backdrop-custom d-flex align-items-center justify-content-center">
       <div class="modal-card bg-white p-4 p-md-5 rounded-4 shadow-lg text-center">
-        
-        <!-- GIF del conejito llevando el pedido -->
+
         <div class="gif-container mx-auto mb-3">
-          <img 
-            src="/videos/carrito.gif" 
-            alt="Pedido Agendado" 
+          <img
+            src="/videos/carrito.gif"
+            alt="Pedido Agendado"
             class="w-100 h-100 object-fit-contain"
           />
         </div>
@@ -509,10 +509,10 @@ const irAlInicio = () => {
         <h3 class="fw-black text-marron mb-2">
           {{ resumenPedidoExito.esPersonalizada ? '¡Pedido Agendado!' : '¡Pedido Recibido!' }}
         </h3>
-        
+
         <p class="text-muted small mb-3">
-          {{ resumenPedidoExito.esPersonalizada 
-            ? 'Tu pedido completo (torta personalizada y postres) ha ingresado a nuestra agenda de producción.' 
+          {{ resumenPedidoExito.esPersonalizada
+            ? 'Tu pedido completo (torta personalizada y postres) ha ingresado a nuestra agenda de producción.'
             : 'Hemos recibido tu orden. Nuestro equipo se encargará de despacharla a la ubicación seleccionada.' }}
         </p>
 
@@ -521,23 +521,22 @@ const irAlInicio = () => {
           <strong>{{ resumenPedidoExito.fechaEntrega }} ({{ resumenPedidoExito.horaEntrega }})</strong>
         </div>
 
-       <div v-else class="alert alert-warning-subtle py-3 px-3 rounded-3 text-marron small mb-4 text-start">
+        <div v-else class="alert alert-warning-subtle py-3 px-3 rounded-3 text-marron small mb-4 text-start">
           <div class="d-flex align-items-center gap-2 mb-1">
             <i class="bi bi-clock-history fs-5 text-naranja"></i>
             <strong class="fs-6">Tiempo Estimado de Entrega:</strong>
           </div>
-          
-          <!-- Texto fijo sin el cohete para asegurarnos de que desaparezca -->
+
           <p class="mb-0 fw-bold text-naranja fs-6 ms-4">
-            30 - 45 Minutos (Stock listo para envío inmediato)
+            {{ resumenPedidoExito.tiempoEstimadoTexto }}
           </p>
-          
+
           <small v-if="resumenPedidoExito.tieneParaHornear" class="text-muted d-block ms-4 mt-1 style-micro">
             Incluye productos horneados desde cero para garantizar la máxima frescura.
           </small>
         </div>
 
-        <button @click="irAlInicio" class="btn btn-naranja w-100 fw-bold py-2 rounded-3">
+        <button type="button" @click="irAlInicio" class="btn btn-naranja w-100 fw-bold py-2 rounded-3">
           Entendido / Volver al Inicio
         </button>
       </div>
@@ -566,7 +565,6 @@ const irAlInicio = () => {
 .cursor-pointer { cursor: pointer; }
 .style-micro { font-size: 0.72rem; }
 
-/* CONTENEDOR DEL GIF DEL CONEJITO */
 .gif-container {
   width: 140px;
   height: 140px;
@@ -576,7 +574,6 @@ const irAlInicio = () => {
   justify-content: center;
 }
 
-/* MODAL OVERLAY */
 .modal-backdrop-custom {
   position: fixed;
   top: 0;

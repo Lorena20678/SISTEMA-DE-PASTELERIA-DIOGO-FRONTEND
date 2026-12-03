@@ -1,8 +1,8 @@
 <script setup>
 import { ref } from 'vue'
-import api from '@/services/api' // Asegúrate de que apunte correctamente a tu servicio de Axios
+import api from '@/services/api'
 
-const reclamacion = ref({
+const crearEstadoInicial = () => ({
   tipoDoc: 'DNI',
   numeroDoc: '',
   nombres: '',
@@ -21,6 +21,7 @@ const reclamacion = ref({
   pedidoCliente: ''
 })
 
+const reclamacion = ref(crearEstadoInicial())
 const cargando = ref(false)
 const enviadoExito = ref(false)
 const codigoReclamo = ref('')
@@ -31,39 +32,36 @@ const enviarReclamo = async () => {
   errorMessage.value = ''
 
   try {
-    const response = await api.post('/reclamaciones', reclamacion.value)
-    
+    const payload = {
+      ...reclamacion.value,
+      montoReclamado:
+        reclamacion.value.montoReclamado === '' || reclamacion.value.montoReclamado === null
+          ? null
+          : Number(reclamacion.value.montoReclamado)
+    }
+
+    const response = await api.post('/reclamaciones', payload)
+
     if (response.data && response.data.codigo_reclamo) {
       codigoReclamo.value = response.data.codigo_reclamo
       enviadoExito.value = true
+    } else {
+      errorMessage.value = 'No se recibió el código de registro de la reclamación.'
     }
   } catch (error) {
     console.error('Error al registrar el reclamo:', error)
-    errorMessage.value = error.response?.data?.message || 'Ocurrió un error al registrar tu reclamo en el servidor. Inténtalo nuevamente.'
+    errorMessage.value =
+      error.response?.data?.message ||
+      'Ocurrió un error al registrar tu reclamo en el servidor. Inténtalo nuevamente.'
   } finally {
     cargando.value = false
   }
 }
 
 const limpiarFormulario = () => {
-  reclamacion.value = {
-    tipoDoc: 'DNI',
-    numeroDoc: '',
-    nombres: '',
-    apellidos: '',
-    email: '',
-    telefono: '',
-    direccion: '',
-    departamento: 'Junín',
-    provincia: 'Huancayo',
-    distrito: 'Chilca',
-    tipoBien: 'producto',
-    montoReclamado: '',
-    descripcionBien: '',
-    tipoReclamo: 'reclamo',
-    detalleReclamo: '',
-    pedidoCliente: ''
-  }
+  reclamacion.value = crearEstadoInicial()
+  codigoReclamo.value = ''
+  errorMessage.value = ''
   enviadoExito.value = false
 }
 </script>
@@ -71,7 +69,6 @@ const limpiarFormulario = () => {
 <template>
   <section class="py-5 bg-crema-suave min-vh-100">
     <div class="container py-3" style="max-width: 900px;">
-      
       <!-- ENCABEZADO -->
       <div class="text-center mb-5">
         <div class="mb-3">
@@ -85,7 +82,7 @@ const limpiarFormulario = () => {
         </p>
       </div>
 
-      <!-- PARTE 1: INFORMACIÓN GENERAL Y EDUCATIVA (COMO LOS TÉRMINOS) -->
+      <!-- PARTE 1: INFORMACIÓN GENERAL Y EDUCATIVA -->
       <div class="card border-0 shadow-sm rounded-4 bg-white p-4 p-md-4 mb-4">
         <h4 class="fw-bold text-marron mb-3 d-flex align-items-center gap-2">
           <i class="bi bi-info-circle-fill text-naranja"></i> ¿Qué debes saber sobre nuestro Libro de Reclamaciones?
@@ -114,20 +111,18 @@ const limpiarFormulario = () => {
         <p class="small text-muted mb-4">
           Conforme a ley, nos pondremos en contacto contigo a través de tu correo electrónico en un plazo máximo de 15 días hábiles.
         </p>
-        <button @click="limpiarFormulario" class="btn btn-naranja fw-bold py-2 px-4 rounded-pill mx-auto">
+        <button type="button" @click="limpiarFormulario" class="btn btn-naranja fw-bold py-2 px-4 rounded-pill mx-auto">
           Registrar Otro Reclamo
         </button>
       </div>
 
       <!-- PARTE 2: FORMULARIO INTERACTIVO DE RECLAMACIÓN -->
       <form v-else @submit.prevent="enviarReclamo" class="card border-0 shadow-sm rounded-4 bg-white p-4 p-md-5">
-        
         <div class="mb-4">
           <h4 class="fw-bold text-marron mb-1">Formulario de Registro</h4>
           <p class="text-muted small">Completa los campos obligatorios (*) para procesar tu solicitud.</p>
         </div>
 
-        <!-- ALERTA DE ERROR SI FALLA LA CONEXIÓN -->
         <div v-if="errorMessage" class="alert alert-danger rounded-3 mb-4 shadow-sm" role="alert">
           <i class="bi bi-exclamation-triangle-fill me-2"></i> {{ errorMessage }}
         </div>
@@ -175,16 +170,16 @@ const limpiarFormulario = () => {
           </div>
 
           <div class="col-md-4">
-            <label class="form-label fw-semibold small text-marron">Departamento</label>
-            <input type="text" v-model="reclamacion.departamento" class="form-control form-control-sm bg-light" readonly>
+            <label class="form-label fw-semibold small text-marron">Departamento *</label>
+            <input type="text" v-model="reclamacion.departamento" class="form-control form-control-sm" required>
           </div>
           <div class="col-md-4">
-            <label class="form-label fw-semibold small text-marron">Provincia</label>
-            <input type="text" v-model="reclamacion.provincia" class="form-control form-control-sm bg-light" readonly>
+            <label class="form-label fw-semibold small text-marron">Provincia *</label>
+            <input type="text" v-model="reclamacion.provincia" class="form-control form-control-sm" required>
           </div>
           <div class="col-md-4">
-            <label class="form-label fw-semibold small text-marron">Distrito</label>
-            <input type="text" v-model="reclamacion.distrito" class="form-control form-control-sm bg-light" readonly>
+            <label class="form-label fw-semibold small text-marron">Distrito *</label>
+            <input type="text" v-model="reclamacion.distrito" class="form-control form-control-sm" required>
           </div>
         </div>
 
@@ -210,7 +205,7 @@ const limpiarFormulario = () => {
 
           <div class="col-md-6">
             <label class="form-label fw-semibold small text-marron">Monto Reclamado (S/) (Opcional)</label>
-            <input type="number" step="0.01" v-model="reclamacion.montoReclamado" class="form-control form-control-sm" placeholder="Ej. 85.00">
+            <input type="number" step="0.01" min="0" v-model="reclamacion.montoReclamado" class="form-control form-control-sm" placeholder="Ej. 85.00">
           </div>
 
           <div class="col-12">
@@ -267,9 +262,7 @@ const limpiarFormulario = () => {
           <span v-if="cargando" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
           <span>{{ cargando ? 'Enviando Reclamo...' : 'Enviar Reclamo Oficial' }}</span>
         </button>
-
       </form>
-
     </div>
   </section>
 </template>

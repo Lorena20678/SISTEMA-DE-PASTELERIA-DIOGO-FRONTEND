@@ -1,42 +1,47 @@
 <script setup>
-import { defineEmits } from 'vue'
+import { onMounted, onUnmounted } from 'vue'
 
 const emit = defineEmits(['terminado'])
 
-// El splash dura 2.5 segundos y luego se oculta
-setTimeout(() => {
-  emit('terminado')
-}, 2500)
+let timerId = null
+
+onMounted(() => {
+  timerId = setTimeout(() => {
+    emit('terminado')
+  }, 2500)
+})
+
+onUnmounted(() => {
+  if (timerId) {
+    clearTimeout(timerId)
+  }
+})
 </script>
 
 <template>
   <div class="splash-container d-flex flex-column align-items-center justify-content-center position-relative">
-    
     <!-- Contenido central de bienvenida -->
     <div class="content-wrapper text-center animate-pop">
-      
       <!-- GIF del conejito alargado y prominente -->
       <div class="video-mascota-container mb-2 mx-auto cake-bounce">
-        <img 
-          src="/videos/pastelito.gif" 
-          alt="Conejito Diogo" 
+        <img
+          src="/videos/pastelito.gif"
+          alt="Conejito Diogo"
           class="w-100 h-100 object-fit-contain"
         />
       </div>
-      
+
       <!-- Eslogan estilizado en tamaño proporcional -->
       <div class="text-block mb-3">
         <h2 class="fw-bold text-white-sub mb-1">El dulce sabor de</h2>
         <h1 class="fw-black text-naranja tracking-wide">tus momentos especiales</h1>
       </div>
-      
+
       <!-- Spinner circular de carga -->
       <div class="spinner-border text-naranja mx-auto" role="status" style="width: 2.4rem; height: 2.4rem; border-width: 0.28em;">
         <span class="visually-hidden">Cargando...</span>
       </div>
-
     </div>
-
   </div>
 </template>
 
@@ -46,7 +51,7 @@ setTimeout(() => {
   inset: 0;
   width: 100vw;
   height: 100vh;
-  background-color: #362016; /* Fondo marrón oscuro corporativo */
+  background-color: #362016;
   z-index: 99999;
   display: flex;
   align-items: center;
@@ -55,7 +60,6 @@ setTimeout(() => {
   animation: fadeOut 0.5s ease-in-out 2s forwards;
 }
 
-/* Contenedor central acotado */
 .content-wrapper {
   position: relative;
   z-index: 2;
@@ -68,7 +72,6 @@ setTimeout(() => {
   padding: 0 20px;
 }
 
-/* Conejito alargado y en tamaño grande */
 .video-mascota-container {
   width: 320px;
   height: 320px;
@@ -77,7 +80,6 @@ setTimeout(() => {
   justify-content: center;
 }
 
-/* Animación de leve flotación para el conejito */
 .cake-bounce {
   animation: danceCake 1.2s ease-in-out infinite alternate;
 }
@@ -94,16 +96,15 @@ setTimeout(() => {
   }
 }
 
-/* Tipografía en proporciones armónicas */
-.text-white-sub { 
-  color: #FFFBF7 !important; 
-  font-size: 1.25rem; 
+.text-white-sub {
+  color: #FFFBF7 !important;
+  font-size: 1.25rem;
   letter-spacing: 0.5px;
 }
 
-.text-naranja { 
-  color: #F58220 !important; 
-  font-size: 1.55rem; 
+.text-naranja {
+  color: #F58220 !important;
+  font-size: 1.55rem;
 }
 
 .fw-black { font-weight: 900; }

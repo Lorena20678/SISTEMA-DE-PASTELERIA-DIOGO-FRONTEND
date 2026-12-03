@@ -1,4 +1,4 @@
-export const CATEGORIAS_HISTORIAL = [
+export const CATEGORIAS_HISTORIAL_DEFAULT = [
   'Todas',
   'Cumpleaños',
   'Boda',

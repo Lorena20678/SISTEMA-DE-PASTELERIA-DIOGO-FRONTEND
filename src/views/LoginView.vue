@@ -12,7 +12,14 @@ const showPassword = ref(false)
 const errorMessage = ref('')
 const cargando = ref(false)
 
-// Si ya hay token activo, redirigir automáticamente al perfil o al inicio
+const resolverRutaSegura = (ruta) => {
+  if (!ruta || typeof ruta !== 'string') return '/perfil'
+  if (ruta.startsWith('/') && !ruta.startsWith('//')) {
+    return ruta
+  }
+  return '/perfil'
+}
+
 onMounted(() => {
   const token = localStorage.getItem('auth_token') || localStorage.getItem('token')
   if (token) {
@@ -20,40 +27,39 @@ onMounted(() => {
   }
 })
 
-// Petición de Login a la API
 const iniciarSesion = async () => {
   cargando.value = true
   errorMessage.value = ''
 
   try {
     const response = await api.post('/login', {
-      email: email.value,
+      email: email.value.trim(),
       password: password.value,
       remember: remember.value
     })
 
-    if (response.data.token) {
-      localStorage.setItem('token', response.data.token)
-      localStorage.setItem('auth_token', response.data.token)
+    const payload = response.data?.data ?? response.data ?? {}
+    const token = payload.token || response.data?.token
+    const user = payload.user || response.data?.user
+
+    if (token) {
+      localStorage.setItem('token', token)
+      localStorage.setItem('auth_token', token)
     }
-    if (response.data.user) {
-      localStorage.setItem('user', JSON.stringify(response.data.user))
-      if (response.data.user.name) {
-        localStorage.setItem('user_name', response.data.user.name)
+
+    if (user) {
+      localStorage.setItem('user', JSON.stringify(user))
+      if (user.name) {
+        localStorage.setItem('user_name', user.name)
       }
-      if (response.data.user.address) {
-        localStorage.setItem('user_default_address', response.data.user.address)
+      if (user.address) {
+        localStorage.setItem('user_default_address', user.address)
       }
     }
 
-    // Redirigir según la ruta pendiente o ir al perfil
     const redirectAfterLogin = localStorage.getItem('redirect_after_login')
-    if (redirectAfterLogin) {
-      localStorage.removeItem('redirect_after_login')
-      router.push(redirectAfterLogin)
-    } else {
-      router.push('/perfil')
-    }
+    localStorage.removeItem('redirect_after_login')
+    router.push(resolverRutaSegura(redirectAfterLogin))
   } catch (error) {
     console.error('Error al iniciar sesión:', error)
     errorMessage.value = error.response?.data?.message || 'Correo o contraseña incorrectos.'
@@ -68,10 +74,8 @@ const iniciarSesion = async () => {
     <div class="container py-4">
       <div class="row justify-content-center">
         <div class="col-12 col-md-8 col-lg-5">
-          
           <!-- CARD PRINCIPAL DE LOGIN -->
           <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
-            
             <!-- CABECERA DE LA TARJETA -->
             <div class="card-header bg-white border-0 pt-4 pb-2 text-center">
               <div class="icon-box bg-warning-subtle text-naranja rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 65px; height: 65px; font-size: 1.8rem;">
@@ -82,14 +86,12 @@ const iniciarSesion = async () => {
             </div>
 
             <div class="card-body p-4 p-md-5 pt-2">
-              
               <!-- MENSAJE DE ERROR -->
               <div v-if="errorMessage" class="alert alert-danger py-2 small rounded-3 mb-3" role="alert">
                 {{ errorMessage }}
               </div>
 
               <form @submit.prevent="iniciarSesion">
-
                 <!-- CORREO ELECTRÓNICO -->
                 <div class="mb-3">
                   <label for="email" class="form-label fw-bold text-marron small">Correo Electrónico</label>
@@ -97,13 +99,13 @@ const iniciarSesion = async () => {
                     <span class="input-group-text bg-crema-suave border-end-0 text-muted">
                       <i class="bi bi-envelope"></i>
                     </span>
-                    <input 
-                      id="email" 
-                      type="email" 
+                    <input
+                      id="email"
+                      type="email"
                       v-model="email"
-                      class="form-control bg-crema-suave border-start-0" 
-                      required 
-                      autocomplete="email" 
+                      class="form-control bg-crema-suave border-start-0"
+                      required
+                      autocomplete="email"
                       placeholder="ejemplo@correo.com"
                     >
                   </div>
@@ -116,17 +118,17 @@ const iniciarSesion = async () => {
                     <span class="input-group-text bg-crema-suave border-end-0 text-muted">
                       <i class="bi bi-lock"></i>
                     </span>
-                    <input 
-                      id="password" 
-                      :type="showPassword ? 'text' : 'password'" 
+                    <input
+                      id="password"
+                      :type="showPassword ? 'text' : 'password'"
                       v-model="password"
-                      class="form-control bg-crema-suave border-start-0 border-end-0" 
-                      required 
-                      autocomplete="current-password" 
+                      class="form-control bg-crema-suave border-start-0 border-end-0"
+                      required
+                      autocomplete="current-password"
                       placeholder="••••••••"
                     >
-                    <button 
-                      type="button" 
+                    <button
+                      type="button"
                       class="input-group-text bg-crema-suave border-start-0 text-muted"
                       @click="showPassword = !showPassword"
                     >
@@ -137,10 +139,10 @@ const iniciarSesion = async () => {
 
                 <!-- RECORDARME -->
                 <div class="mb-4 form-check">
-                  <input 
-                    class="form-check-input custom-checkbox" 
-                    type="checkbox" 
-                    id="remember" 
+                  <input
+                    class="form-check-input custom-checkbox"
+                    type="checkbox"
+                    id="remember"
                     v-model="remember"
                   >
                   <label class="form-check-label text-muted small" for="remember">
@@ -153,19 +155,17 @@ const iniciarSesion = async () => {
                   <span v-if="cargando" class="spinner-border spinner-border-sm me-2"></span>
                   🔑 Iniciar Sesión
                 </button>
-
               </form>
 
               <!-- ENLACE DE REGISTRO VINCULADO -->
               <div class="text-center mt-4 pt-3 border-top">
                 <p class="text-muted small mb-0">
-                  ¿Aún no tienes una cuenta? 
+                  ¿Aún no tienes una cuenta?
                   <router-link to="/register" class="text-naranja fw-bold text-decoration-none link-hover">
                     Regístrate aquí
                   </router-link>
                 </p>
               </div>
-
             </div>
           </div>
 
@@ -175,7 +175,6 @@ const iniciarSesion = async () => {
               <i class="bi bi-arrow-left me-1"></i> Volver a la página principal
             </router-link>
           </div>
-
         </div>
       </div>
     </div>

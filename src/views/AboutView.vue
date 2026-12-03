@@ -1,93 +1,46 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
+import api from '../services/api'
 
-// Estado para controlar el modal de personal/equipo
 const showModalEquipo = ref(false)
+const cargandoEquipo = ref(false)
+const fundadores = ref([])
+const sedes = ref([])
 
-const abrirModalEquipo = () => {
+const abrirModalEquipo = async () => {
   showModalEquipo.value = true
+  if (fundadores.value.length === 0 && sedes.value.length === 0) {
+    await cargarEquipo()
+  }
 }
 
-const cerrarModalEquipo = ref(false) // Mantenemos la función de cierre limpia
 const cerrarModal = () => {
   showModalEquipo.value = false
 }
 
-// Datos del Personal por Sedes con tus imágenes locales e institucionales
-const fundadores = [
-  {
-    nombre: 'Diogo Silva',
-    cargo: 'Fundador y Maestro Pastelero Principal',
-    foto: '/torta_spayderman.jpg'
-  },
-  {
-    nombre: 'Camila Torres',
-    cargo: 'Cofundadora y Directora de Innovación y Recetas',
-    foto: '/torta_unicornio.jpg'
+const cargarEquipo = async () => {
+  cargandoEquipo.value = true
+  try {
+    const response = await api.get('/about-team')
+    const data = response.data?.data ?? response.data
+    fundadores.value = Array.isArray(data?.fundadores) ? data.fundadores : []
+    sedes.value = Array.isArray(data?.sedes) ? data.sedes : []
+  } catch (err) {
+    console.error('Error al cargar equipo y sedes:', err)
+    fundadores.value = []
+    sedes.value = []
+  } finally {
+    cargandoEquipo.value = false
   }
-]
+}
 
-const sedes = [
-  {
-    nombre: 'Sede Chilca',
-    personal: [
-      { nombre: 'Pedro Rojas', cargo: 'Encargado de Local', foto: '/torta_futbol.jpg' },
-      { nombre: 'Lucía Gomez', cargo: 'Atención al Cliente', foto: '/torta_unicornio.jpg' },
-      { nombre: 'Marco Díaz', cargo: 'Horno y Producción', foto: '/torta_spayderman.jpg' },
-      { nombre: 'Ana Pérez', cargo: 'Repostería y Decoración', foto: '/torta_futbol.jpg' }
-    ]
-  },
-  {
-    nombre: 'Sede Huancayo',
-    personal: [
-      { nombre: 'Jorge Luis', cargo: 'Jefe de Sede', foto: '/torta_unicornio.jpg' },
-      { nombre: 'Rosa Huamán', cargo: 'Caja y Ventas', foto: '/torta_spayderman.jpg' },
-      { nombre: 'David Castro', cargo: 'Maestro Pastelero', foto: '/torta_futbol.jpg' },
-      { nombre: 'Carmen Vega', cargo: 'Atención al Cliente', foto: '/torta_unicornio.jpg' }
-    ]
-  },
-  {
-    nombre: 'Sede El Tambo',
-    personal: [
-      { nombre: 'Raúl Espinoza', cargo: 'Administrador', foto: '/torta_spayderman.jpg' },
-      { nombre: 'Elena Ramos', cargo: 'Repostería', foto: '/torta_futbol.jpg' },
-      { nombre: 'Bruno Díaz', cargo: 'Asistente de Horno', foto: '/torta_unicornio.jpg' },
-      { nombre: 'Sandra Cárdenas', cargo: 'Ventas', foto: '/torta_spayderman.jpg' }
-    ]
-  },
-  {
-    nombre: 'Sede Ucayali',
-    personal: [
-      { nombre: 'Fernando Ríos', cargo: 'Jefe de Sede', foto: '/torta_futbol.jpg' },
-      { nombre: 'Patricia Paredes', cargo: 'Atención al Cliente', foto: '/torta_unicornio.jpg' },
-      { nombre: 'Victor Medina', cargo: 'Maestro Pastelero', foto: '/torta_spayderman.jpg' },
-      { nombre: 'Liliana Rios', cargo: 'Decoración', foto: '/torta_futbol.jpg' }
-    ]
-  },
-  {
-    nombre: 'Sede Piura',
-    personal: [
-      { nombre: 'Arturo Seminario', cargo: 'Administrador', foto: '/torta_unicornio.jpg' },
-      { nombre: 'Diana Morán', cargo: 'Caja y Ventas', foto: '/torta_futbol.jpg' },
-      { nombre: 'Gino Benites', cargo: 'Horno', foto: '/torta_spayderman.jpg' },
-      { nombre: 'Milagros Zapata', cargo: 'Pastelería', foto: '/torta_unicornio.jpg' }
-    ]
-  },
-  {
-    nombre: 'Sede Ica',
-    personal: [
-      { nombre: 'Héctor Falcón', cargo: 'Jefe de Sede', foto: '/torta_spayderman.jpg' },
-      { nombre: 'Sofía Lévano', cargo: 'Atención al Cliente', foto: '/torta_unicornio.jpg' },
-      { nombre: 'Renzo Picón', cargo: 'Maestro Pastelero', foto: '/torta_futbol.jpg' },
-      { nombre: 'Valeria Torres', cargo: 'Decoración', foto: '/torta_spayderman.jpg' }
-    ]
-  }
-]
+onMounted(() => {
+  cargarEquipo()
+})
 </script>
 
 <template>
   <div class="nosotros-page">
-    
     <!-- HERO / BANNER NOSOTROS -->
     <section class="py-5 bg-crema-suave border-bottom">
       <div class="container py-4">
@@ -104,20 +57,19 @@ const sedes = [
             </p>
 
             <div class="d-flex flex-wrap gap-3">
-              <!-- Botón de Conocer al Equipo (Abre Modal) -->
-              <button 
-                type="button" 
+              <button
+                type="button"
                 class="btn btn-naranja btn-lg px-4 py-3 fw-bold rounded-pill shadow-sm"
                 @click="abrirModalEquipo"
               >
                 Conoce a Nuestro Equipo
               </button>
-              
-              <!-- Botón de WhatsApp Directo -->
-              <a 
-                href="https://wa.me/51970234767?text=Hola,%20me%20pongo%20en%20contacto%20con%20el%20área%20de%20atención%20al%20cliente%20de%20Diogo%20para%20enviar%20un%20reclamo%20/%20sugerencia." 
-                target="_blank" 
-                class="btn btn-lg px-4 py-3 fw-bold rounded-pill shadow-sm d-inline-flex align-items-center justify-content-center gap-2 text-white" 
+
+              <a
+                href="https://wa.me/51970234767?text=Hola,%20me%20pongo%20en%20contacto%20con%20el%20%C3%A1rea%20de%20atenci%C3%B3n%20al%20cliente%20de%20Diogo%20para%20enviar%20un%20reclamo%20/%20sugerencia."
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-lg px-4 py-3 fw-bold rounded-pill shadow-sm d-inline-flex align-items-center justify-content-center gap-2 text-white"
                 style="background-color: #25D366; border: none;"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
@@ -127,35 +79,35 @@ const sedes = [
               </a>
             </div>
           </div>
-          
-          <!-- MOSAICO CON TUS IMÁGENES LOCALES -->
+
+          <!-- MOSAICO CON IMÁGENES LOCALES -->
           <div class="col-lg-6">
             <div class="row g-3">
               <div class="col-6">
-                <img 
-                  src="/torta_spayderman.jpg" 
-                  class="img-fluid rounded-4 shadow-sm w-100 object-fit-cover mb-3 hover-zoom" 
-                  style="height: 220px;" 
+                <img
+                  src="/torta_spayderman.jpg"
+                  class="img-fluid rounded-4 shadow-sm w-100 object-fit-cover mb-3 hover-zoom"
+                  style="height: 220px;"
                   alt="Torta Spiderman"
                 />
-                <img 
-                  src="/torta_unicornio.jpg" 
-                  class="img-fluid rounded-4 shadow-sm w-100 object-fit-cover hover-zoom" 
-                  style="height: 160px;" 
+                <img
+                  src="/torta_unicornio.jpg"
+                  class="img-fluid rounded-4 shadow-sm w-100 object-fit-cover hover-zoom"
+                  style="height: 160px;"
                   alt="Torta Unicornio"
                 />
               </div>
               <div class="col-6 pt-4">
-                <img 
-                  src="/torta_futbol.jpg" 
-                  class="img-fluid rounded-4 shadow-sm w-100 object-fit-cover mb-3 hover-zoom" 
-                  style="height: 160px;" 
+                <img
+                  src="/torta_futbol.jpg"
+                  class="img-fluid rounded-4 shadow-sm w-100 object-fit-cover mb-3 hover-zoom"
+                  style="height: 160px;"
                   alt="Torta Futbol"
                 />
-                <img 
-                  src="/torta_spayderman.jpg" 
-                  class="img-fluid rounded-4 shadow-sm w-100 object-fit-cover hover-zoom" 
-                  style="height: 220px;" 
+                <img
+                  src="/torta_spayderman.jpg"
+                  class="img-fluid rounded-4 shadow-sm w-100 object-fit-cover hover-zoom"
+                  style="height: 220px;"
                   alt="Torta Especial"
                 />
               </div>
@@ -198,7 +150,6 @@ const sedes = [
         </div>
 
         <div class="row g-4">
-          <!-- PILAR 1 -->
           <div class="col-md-4">
             <div class="card h-100 border-0 shadow-sm rounded-4 p-4 text-center pilar-card">
               <div class="icon-box bg-warning-subtle rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center p-2" style="width: 70px; height: 70px;">
@@ -211,7 +162,6 @@ const sedes = [
             </div>
           </div>
 
-          <!-- PILAR 2 -->
           <div class="col-md-4">
             <div class="card h-100 border-0 shadow-sm rounded-4 p-4 text-center pilar-card">
               <div class="icon-box bg-warning-subtle rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center p-2" style="width: 70px; height: 70px;">
@@ -224,7 +174,6 @@ const sedes = [
             </div>
           </div>
 
-          <!-- PILAR 3 -->
           <div class="col-md-4">
             <div class="card h-100 border-0 shadow-sm rounded-4 p-4 text-center pilar-card">
               <div class="icon-box bg-warning-subtle rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center p-2" style="width: 70px; height: 70px;">
@@ -265,15 +214,14 @@ const sedes = [
     </section>
 
     <!-- MODAL VUE: EQUIPO Y PERSONAL POR SEDES -->
-    <div 
-      v-if="showModalEquipo" 
-      class="modal fade show d-block tab-index-modal" 
+    <div
+      v-if="showModalEquipo"
+      class="modal fade show d-block tab-index-modal"
       tabindex="-1"
       style="background-color: rgba(0, 0, 0, 0.6);"
     >
       <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content border-0 rounded-4 shadow-lg" style="background-color: #fdf6ee;">
-          
           <div class="modal-header border-0 pb-0 d-flex justify-content-between align-items-center">
             <h5 class="modal-title fw-bold" style="color: #4B2E20;">
               Conoce a los Creadores y a Nuestro Personal por Sedes
@@ -282,43 +230,51 @@ const sedes = [
           </div>
 
           <div class="modal-body p-4">
-            
-            <!-- 1. CREADORES / FUNDADORES -->
-            <div class="mb-5">
-              <h6 class="text-uppercase fw-bold mb-3 pb-2 border-bottom" style="color: #F58220; font-size: 1rem; letter-spacing: 1px;">
-                Los Creadores de Diogo (Fundadores y Líderes de Creación)
-              </h6>
-              <div class="row g-3">
-                <div v-for="(f, idx) in fundadores" :key="idx" class="col-md-6 text-center">
-                  <div class="bg-white p-3 rounded-3 shadow-sm h-100">
-                    <img :src="f.foto" class="rounded-circle mb-2" style="width: 80px; height: 80px; object-fit: cover;" :alt="f.nombre">
-                    <h6 class="fw-bold mb-1" style="color: #4B2E20;">{{ f.nombre }}</h6>
-                    <p class="text-muted small mb-0">{{ f.cargo }}</p>
+            <div v-if="cargandoEquipo" class="text-center py-4 text-muted">
+              Cargando información del equipo...
+            </div>
+
+            <template v-else>
+              <div v-if="fundadores.length > 0" class="mb-5">
+                <h6 class="text-uppercase fw-bold mb-3 pb-2 border-bottom" style="color: #F58220; font-size: 1rem; letter-spacing: 1px;">
+                  Los Creadores de Diogo (Fundadores y Líderes de Creación)
+                </h6>
+                <div class="row g-3">
+                  <div v-for="(f, idx) in fundadores" :key="idx" class="col-md-6 text-center">
+                    <div class="bg-white p-3 rounded-3 shadow-sm h-100">
+                      <img :src="f.foto" class="rounded-circle mb-2" style="width: 80px; height: 80px; object-fit: cover;" :alt="f.nombre">
+                      <h6 class="fw-bold mb-1" style="color: #4B2E20;">{{ f.nombre }}</h6>
+                      <p class="text-muted small mb-0">{{ f.cargo }}</p>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            <hr class="text-muted opacity-25 mb-4">
+              <hr v-if="fundadores.length > 0 && sedes.length > 0" class="text-muted opacity-25 mb-4">
 
-            <!-- 2. PERSONAL POR SEDES -->
-            <h6 class="text-uppercase fw-bold mb-4" style="color: #4B2E20; font-size: 1rem; letter-spacing: 1px;">
-              Nuestro Personal en Cada Sede
-            </h6>
+              <template v-if="sedes.length > 0">
+                <h6 class="text-uppercase fw-bold mb-4" style="color: #4B2E20; font-size: 1rem; letter-spacing: 1px;">
+                  Nuestro Personal en Cada Sede
+                </h6>
 
-            <div v-for="(sede, sIdx) in sedes" :key="sIdx" class="mb-4">
-              <h6 class="fw-bold d-block mb-3" style="color: #F58220;">{{ sede.nombre }}</h6>
-              <div class="row g-3">
-                <div v-for="(persona, pIdx) in sede.personal" :key="pIdx" class="col-md-3 text-center">
-                  <div class="bg-white p-3 rounded-3 shadow-sm">
-                    <img :src="persona.foto" class="rounded-circle mb-2" style="width: 60px; height: 60px; object-fit: cover;" :alt="persona.nombre">
-                    <h6 class="fw-bold mb-1 small" style="color: #4B2E20;">{{ persona.nombre }}</h6>
-                    <p class="text-muted small mb-0" style="font-size: 0.75rem;">{{ persona.cargo }}</p>
+                <div v-for="(sede, sIdx) in sedes" :key="sIdx" class="mb-4">
+                  <h6 class="fw-bold d-block mb-3" style="color: #F58220;">{{ sede.nombre }}</h6>
+                  <div class="row g-3">
+                    <div v-for="(persona, pIdx) in sede.personal" :key="pIdx" class="col-md-3 text-center">
+                      <div class="bg-white p-3 rounded-3 shadow-sm">
+                        <img :src="persona.foto" class="rounded-circle mb-2" style="width: 60px; height: 60px; object-fit: cover;" :alt="persona.nombre">
+                        <h6 class="fw-bold mb-1 small" style="color: #4B2E20;">{{ persona.nombre }}</h6>
+                        <p class="text-muted small mb-0" style="font-size: 0.75rem;">{{ persona.cargo }}</p>
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </div>
+              </template>
 
+              <p v-if="fundadores.length === 0 && sedes.length === 0" class="text-center text-muted py-4 mb-0">
+                No hay información del equipo disponible por el momento.
+              </p>
+            </template>
           </div>
 
           <div class="modal-footer border-0">
@@ -326,11 +282,9 @@ const sedes = [
               Cerrar
             </button>
           </div>
-
         </div>
       </div>
     </div>
-
   </div>
 </template>
 
@@ -375,7 +329,6 @@ const sedes = [
 .fw-black { font-weight: 900; }
 .bg-warning-subtle { background-color: #fff3cd !important; }
 
-/* Estilos de Control de Modal en Vue */
 .tab-index-modal {
   z-index: 1055;
 }

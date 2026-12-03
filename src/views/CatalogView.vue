@@ -1,14 +1,10 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useCartStore } from '../stores/cart'
-import api from '@/services/api'
+import { useProductStore } from '../stores/productStore'
 
 const cartStore = useCartStore()
-
-// Estados de la vista
-const productos = ref([])
-const cargando = ref(true)
-const errorConexion = ref(false)
+const productStore = useProductStore()
 
 // Estado para animación/feedback visual temporal por producto
 const productoAgregadoId = ref(null)
@@ -17,17 +13,30 @@ const productoAgregadoId = ref(null)
 const productoSeleccionado = ref(null)
 const mostrarModal = ref(false)
 
-// Filtros Reactivos
+// Estado de filtros visuales (alimentados por los datos cargados)
 const buscar = ref('')
 const categoriaSeleccionada = ref('Todas')
-const precioMaximo = ref(150)
+const precioMaximo = ref(200)
 const saborSeleccionado = ref('')
 
-// Categorías y Sabores
-const categorias = ['Todas', 'Tortas', 'Cupcakes', 'Postres', 'Galletas']
-const sabores = ['Chocolate', 'Fresa', 'Lúcuma', 'Caramelo', 'Vainilla']
+const categorias = computed(() => {
+  const setCats = new Set(['Todas'])
+  productStore.products.forEach((prod) => {
+    const cat = prod.categoria || prod.category
+    if (cat) setCats.add(cat)
+  })
+  return Array.from(setCats)
+})
 
-// Helper para resolver rutas de imagen (archivo local en /images/ o URL completa)
+const sabores = computed(() => {
+  const setSabores = new Set()
+  productStore.products.forEach((prod) => {
+    const sabor = prod.sabor || prod.flavor
+    if (sabor) setSabores.add(sabor)
+  })
+  return Array.from(setSabores)
+})
+
 const resolverImagen = (img) => {
   if (!img) {
     return 'https://via.placeholder.com/300x200/FBF7F0/2D1500?text=Diogo+Pasteleria'
@@ -38,36 +47,14 @@ const resolverImagen = (img) => {
   return `/images/${img}`
 }
 
-// Cargar productos exclusivamente desde la base de datos vía API
-const cargarProductos = async () => {
-  cargando.value = true
-  errorConexion.value = false
-
-  const timeout = new Promise((_, reject) =>
-    setTimeout(() => reject(new Error('Tiempo de espera agotado')), 4000)
-  )
-
-  try {
-    const response = await Promise.race([
-      api.get('/products'),
-      timeout
-    ])
-
-    productos.value = Array.isArray(response?.data) ? response.data : []
-  } catch (error) {
-    console.error('Error al cargar productos desde la API:', error)
-    productos.value = []
-    errorConexion.value = true
-  } finally {
-    cargando.value = false
-  }
+const cargarCatalogo = async () => {
+  await productStore.fetchProducts()
 }
 
 onMounted(() => {
-  cargarProductos()
+  cargarCatalogo()
 })
 
-// Abrir y Cerrar Modal
 const abrirModal = (producto) => {
   productoSeleccionado.value = producto
   mostrarModal.value = true
@@ -78,7 +65,6 @@ const cerrarModal = () => {
   productoSeleccionado.value = null
 }
 
-// Agregar al Carrito permaneciendo en la página
 const agregarAlCarrito = (producto, desdeModal = false) => {
   const itemNormalizado = {
     id: producto.id,
@@ -86,13 +72,14 @@ const agregarAlCarrito = (producto, desdeModal = false) => {
     precioActual: Number(producto.precioActual ?? producto.precio ?? producto.price ?? 0),
     imagen: resolverImagen(producto.imagen || producto.image_url),
     descripcion: producto.descripcion || producto.description,
+    requierePreparacion: Boolean(producto.requierePreparacion ?? producto.requiere_preparacion),
     cantidad: 1
   }
 
   if (cartStore.addToCart) {
     cartStore.addToCart(itemNormalizado)
   } else {
-    const itemExistente = cartStore.items.find(i => i.id === itemNormalizado.id)
+    const itemExistente = cartStore.items.find((i) => i.id === itemNormalizado.id)
     if (itemExistente) {
       itemExistente.cantidad += 1
     } else {
@@ -110,23 +97,25 @@ const agregarAlCarrito = (producto, desdeModal = false) => {
   }, 1200)
 }
 
-// Filtrado de productos en tiempo real
 const productosFiltrados = computed(() => {
   const terminoBusqueda = buscar.value.trim().toLowerCase()
 
-  return productos.value.filter(prod => {
+  return productStore.products.filter((prod) => {
     const nombre = (prod.nombre || prod.name || '').toLowerCase()
     const descripcion = (prod.descripcion || prod.description || '').toLowerCase()
-    const coincideBusqueda = !terminoBusqueda || nombre.includes(terminoBusqueda) || descripcion.includes(terminoBusqueda)
+    const coincideBusqueda =
+      !terminoBusqueda || nombre.includes(terminoBusqueda) || descripcion.includes(terminoBusqueda)
 
     const categoria = prod.categoria || prod.category
-    const coincideCategoria = categoriaSeleccionada.value === 'Todas' || categoria === categoriaSeleccionada.value
+    const coincideCategoria =
+      categoriaSeleccionada.value === 'Todas' || categoria === categoriaSeleccionada.value
 
     const precio = Number(prod.precioActual ?? prod.precio ?? prod.price ?? 0)
-    const coincidePrecio = precio <= precioMaximo.value
+    const coincidePrecio = precio <= Number(precioMaximo.value || 200)
 
     const sabor = (prod.sabor || prod.flavor || '').toLowerCase()
-    const coincideSabor = !saborSeleccionado.value || !sabor || sabor === saborSeleccionado.value.toLowerCase()
+    const coincideSabor =
+      !saborSeleccionado.value || !sabor || sabor === saborSeleccionado.value.toLowerCase()
 
     return coincideBusqueda && coincideCategoria && coincidePrecio && coincideSabor
   })
@@ -135,7 +124,7 @@ const productosFiltrados = computed(() => {
 const limpiarFiltros = () => {
   buscar.value = ''
   categoriaSeleccionada.value = 'Todas'
-  precioMaximo.value = 150
+  precioMaximo.value = 200
   saborSeleccionado.value = ''
 }
 </script>
@@ -160,9 +149,9 @@ const limpiarFiltros = () => {
       </div>
 
       <!-- Aviso si el backend no responde -->
-      <div v-if="errorConexion" class="alert alert-danger d-flex justify-content-between align-items-center py-2">
-        <span>No se pudo conectar con el servidor de productos. Verifica que el backend esté encendido.</span>
-        <button @click="cargarProductos" class="btn btn-sm btn-outline-danger ms-3">Reintentar</button>
+      <div v-if="productStore.error" class="alert alert-danger d-flex justify-content-between align-items-center py-2">
+        <span>{{ productStore.error }}</span>
+        <button @click="cargarCatalogo" class="btn btn-sm btn-outline-danger ms-3">Reintentar</button>
       </div>
 
       <div class="row">
@@ -198,25 +187,27 @@ const limpiarFiltros = () => {
               />
             </div>
 
-            <h4 class="sidebar-titulo fw-bold mb-3">Sabores</h4>
-            <div class="mb-3 px-2">
-              <div v-for="sabor in sabores" :key="sabor" class="form-check mb-1">
-                <input
-                  class="form-check-input"
-                  type="radio"
-                  name="sabor"
-                  :id="`sabor_${sabor}`"
-                  :value="sabor"
-                  v-model="saborSeleccionado"
-                />
-                <label class="form-check-label small" :for="`sabor_${sabor}`">
-                  {{ sabor }}
-                </label>
+            <template v-if="sabores.length > 0">
+              <h4 class="sidebar-titulo fw-bold mb-3">Sabores</h4>
+              <div class="mb-3 px-2">
+                <div v-for="sabor in sabores" :key="sabor" class="form-check mb-1">
+                  <input
+                    class="form-check-input"
+                    type="radio"
+                    name="sabor"
+                    :id="`sabor_${sabor}`"
+                    :value="sabor"
+                    v-model="saborSeleccionado"
+                  />
+                  <label class="form-check-label small" :for="`sabor_${sabor}`">
+                    {{ sabor }}
+                  </label>
+                </div>
               </div>
-            </div>
+            </template>
 
             <button
-              v-if="buscar || categoriaSeleccionada !== 'Todas' || precioMaximo < 150 || saborSeleccionado"
+              v-if="buscar || categoriaSeleccionada !== 'Todas' || precioMaximo < 200 || saborSeleccionado"
               @click="limpiarFiltros"
               class="btn btn-sm btn-outline-dark w-100 mt-2"
             >
@@ -229,7 +220,7 @@ const limpiarFiltros = () => {
         <!-- GRID DE PRODUCTOS -->
         <div class="col-lg-9 col-md-8">
 
-          <div v-if="cargando" class="text-center py-5">
+          <div v-if="productStore.loading" class="text-center py-5">
             <div class="spinner-border text-warning" role="status"></div>
             <p class="text-muted mt-2">Cargando catálogo Diogo...</p>
           </div>
@@ -244,7 +235,9 @@ const limpiarFiltros = () => {
                 />
                 <h3>{{ prod.nombre || prod.name }}</h3>
                 <p>{{ prod.descripcion || prod.description }}</p>
-                <div class="precio-diogo">S/. {{ Number(prod.precioActual ?? prod.precio ?? prod.price ?? 0).toFixed(2) }}</div>
+                <div class="precio-diogo">
+                  S/. {{ Number(prod.precioActual ?? prod.precio ?? prod.price ?? 0).toFixed(2) }}
+                </div>
 
                 <div class="acciones-catalogo">
                   <button @click="abrirModal(prod)" class="btn-ver-diogo">
@@ -263,7 +256,7 @@ const limpiarFiltros = () => {
               </div>
             </div>
 
-            <div v-if="productosFiltrados.length === 0 && !errorConexion" class="col-12 text-center py-5">
+            <div v-if="productosFiltrados.length === 0 && !productStore.error" class="col-12 text-center py-5">
               <p class="fs-5 text-muted">No hay productos registrados o que coincidan con estos filtros.</p>
               <button @click="limpiarFiltros" class="btn-filtrar-diogo border-0 d-inline-block rounded-3">
                 Restablecer filtros
@@ -291,10 +284,16 @@ const limpiarFiltros = () => {
           </div>
           <div class="col-md-6 d-flex flex-column justify-content-between">
             <div>
-              <span class="badge badge-categoria mb-2">{{ productoSeleccionado.categoria || productoSeleccionado.category || 'Pastelería' }}</span>
+              <span class="badge badge-categoria mb-2">
+                {{ productoSeleccionado.categoria || productoSeleccionado.category || 'Pastelería' }}
+              </span>
               <h3 class="modal-titulo mb-2">{{ productoSeleccionado.nombre || productoSeleccionado.name }}</h3>
-              <p class="modal-descripcion mb-3">{{ productoSeleccionado.descripcion || productoSeleccionado.description }}</p>
-              <div class="modal-precio mb-4">S/. {{ Number(productoSeleccionado.precioActual ?? productoSeleccionado.precio ?? productoSeleccionado.price ?? 0).toFixed(2) }}</div>
+              <p class="modal-descripcion mb-3">
+                {{ productoSeleccionado.descripcion || productoSeleccionado.description }}
+              </p>
+              <div class="modal-precio mb-4">
+                S/. {{ Number(productoSeleccionado.precioActual ?? productoSeleccionado.precio ?? productoSeleccionado.price ?? 0).toFixed(2) }}
+              </div>
             </div>
 
             <button

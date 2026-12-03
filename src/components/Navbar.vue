@@ -184,9 +184,11 @@ const toggleTema = () => {
 }
 
 onMounted(() => {
-  const token = localStorage.getItem('token') || localStorage.getItem('auth_token')
-  if (token) {
-    nombreUsuario.value = localStorage.getItem('user_name') || ''
+  try {
+    const token = localStorage.getItem('token') || localStorage.getItem('auth_token')
+    nombreUsuario.value = token ? (localStorage.getItem('user_name') || '') : ''
+  } catch {
+    nombreUsuario.value = ''
   }
 
   let guardado = false
@@ -209,7 +211,7 @@ const cantidadTotal = computed(() => {
 
 const irAlPerfil = () => {
   menuAbierto.value = false
-  window.location.assign('/perfil')
+  router.push('/perfil')
 }
 </script>
 

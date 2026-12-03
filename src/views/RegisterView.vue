@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/services/api'
 
@@ -22,6 +22,14 @@ const errorMensaje = ref('')
 const erroresValidacion = ref({})
 const exitoMensaje = ref('')
 
+let redirectTimer = null
+
+onBeforeUnmount(() => {
+  if (redirectTimer) {
+    clearTimeout(redirectTimer)
+  }
+})
+
 const registrarUsuario = async () => {
   if (form.value.password !== form.value.password_confirmation) {
     errorMensaje.value = 'Las contraseñas no coinciden.'
@@ -34,35 +42,42 @@ const registrarUsuario = async () => {
   exitoMensaje.value = ''
 
   try {
+    const nombreCompleto = `${form.value.nombres} ${form.value.apellidos}`.trim()
+
     const response = await api.post('/register', {
-  first_name: form.value.nombres,
-  last_name: form.value.apellidos,
-  name: `${form.value.nombres} ${form.value.apellidos}`.trim(),
-  username: form.value.username,
-  email: form.value.email,
-  password: form.value.password,
-  password_confirmation: form.value.password_confirmation
-})
-    if (response.data.token) {
-      localStorage.setItem('token', response.data.token)
-      localStorage.setItem('auth_token', response.data.token)
+      first_name: form.value.nombres.trim(),
+      last_name: form.value.apellidos.trim(),
+      name: nombreCompleto,
+      username: form.value.username.trim(),
+      email: form.value.email.trim(),
+      password: form.value.password,
+      password_confirmation: form.value.password_confirmation,
+      terms: form.value.terms
+    })
+
+    const payload = response.data?.data ?? response.data ?? {}
+    const token = payload.token || response.data?.token
+    const user = payload.user || response.data?.user
+
+    if (token) {
+      localStorage.setItem('token', token)
+      localStorage.setItem('auth_token', token)
     }
-    
-    if (response.data.user) {
-      localStorage.setItem('user', JSON.stringify(response.data.user))
+
+    if (user) {
+      localStorage.setItem('user', JSON.stringify(user))
     }
-    
-    localStorage.setItem('user_name', form.value.username || form.value.nombres)
+
+    localStorage.setItem('user_name', user?.name || form.value.username.trim() || nombreCompleto)
 
     exitoMensaje.value = '¡Cuenta creada exitosamente! Redirigiendo al perfil...'
 
-    setTimeout(() => {
+    redirectTimer = setTimeout(() => {
       router.push('/perfil')
     }, 1500)
-
   } catch (error) {
     console.error('Error detallado de registro:', error.response?.data)
-    
+
     if (error.response?.data?.errors) {
       erroresValidacion.value = error.response.data.errors
       errorMensaje.value = 'Por favor, corrige los campos señalados a continuación.'
@@ -82,9 +97,7 @@ const registrarUsuario = async () => {
     <div class="container py-4">
       <div class="row justify-content-center">
         <div class="col-12 col-md-10 col-lg-7">
-          
           <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
-            
             <div class="card-header bg-white border-0 pt-4 pb-2 text-center">
               <div class="icon-box bg-warning-subtle text-naranja rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 65px; height: 65px; font-size: 1.8rem;">
                 🎉
@@ -94,7 +107,6 @@ const registrarUsuario = async () => {
             </div>
 
             <div class="card-body p-4 p-md-5 pt-2">
-              
               <!-- AVISO INFORMATIVO -->
               <div class="alert alert-warning-subtle border-0 py-2 px-3 small rounded-3 mb-4 text-marron">
                 <i class="bi bi-info-circle-fill me-1 text-naranja"></i>
@@ -116,16 +128,15 @@ const registrarUsuario = async () => {
 
               <!-- FORMULARIO DE REGISTRO -->
               <form @submit.prevent="registrarUsuario">
-
                 <div class="row g-3">
                   <!-- NOMBRES -->
                   <div class="col-md-6">
                     <label class="form-label fw-bold text-marron small">Nombres *</label>
-                    <input 
-                      type="text" 
-                      v-model="form.nombres" 
-                      class="form-control bg-crema-suave" 
-                      placeholder="Ej. Sandra Lucía" 
+                    <input
+                      type="text"
+                      v-model="form.nombres"
+                      class="form-control bg-crema-suave"
+                      placeholder="Ej. Sandra Lucía"
                       required
                     >
                     <div v-if="erroresValidacion.first_name || erroresValidacion.nombres" class="text-danger style-micro mt-1">
@@ -136,11 +147,11 @@ const registrarUsuario = async () => {
                   <!-- APELLIDOS -->
                   <div class="col-md-6">
                     <label class="form-label fw-bold text-marron small">Apellidos (Para identificar tus pedidos) *</label>
-                    <input 
-                      type="text" 
-                      v-model="form.apellidos" 
-                      class="form-control bg-crema-suave" 
-                      placeholder="Ej. Mantari Campos" 
+                    <input
+                      type="text"
+                      v-model="form.apellidos"
+                      class="form-control bg-crema-suave"
+                      placeholder="Ej. Mantari Campos"
                       required
                     >
                     <div v-if="erroresValidacion.last_name || erroresValidacion.apellidos" class="text-danger style-micro mt-1">
@@ -151,11 +162,11 @@ const registrarUsuario = async () => {
                   <!-- NOMBRE DE USUARIO -->
                   <div class="col-12">
                     <label class="form-label fw-bold text-marron small">Nombre de Usuario (Para el saludo en el perfil) *</label>
-                    <input 
-                      type="text" 
-                      v-model="form.username" 
-                      class="form-control bg-crema-suave" 
-                      placeholder="Ej. sandra_diogo" 
+                    <input
+                      type="text"
+                      v-model="form.username"
+                      class="form-control bg-crema-suave"
+                      placeholder="Ej. sandra_diogo"
                       required
                     >
                     <div v-if="erroresValidacion.username" class="text-danger style-micro mt-1">
@@ -166,11 +177,11 @@ const registrarUsuario = async () => {
                   <!-- CORREO ELECTRÓNICO -->
                   <div class="col-12">
                     <label class="form-label fw-bold text-marron small">Correo Electrónico *</label>
-                    <input 
-                      type="email" 
-                      v-model="form.email" 
-                      class="form-control bg-crema-suave" 
-                      placeholder="ejemplo@correo.com" 
+                    <input
+                      type="email"
+                      v-model="form.email"
+                      class="form-control bg-crema-suave"
+                      placeholder="ejemplo@correo.com"
                       required
                     >
                     <div v-if="erroresValidacion.email" class="text-danger style-micro mt-1">
@@ -178,18 +189,23 @@ const registrarUsuario = async () => {
                     </div>
                   </div>
 
-                  <!-- CONTRASEÑA CON OJITO VISIBLE -->
+                  <!-- CONTRASEÑA -->
                   <div class="col-md-6">
                     <label class="form-label fw-bold text-marron small">Contraseña *</label>
                     <div class="input-group">
-                      <input 
-                        :type="showPassword ? 'text' : 'password'" 
-                        v-model="form.password" 
-                        class="form-control bg-crema-suave border-end-0" 
-                        placeholder="Mínimo 8 caracteres" 
+                      <input
+                        :type="showPassword ? 'text' : 'password'"
+                        v-model="form.password"
+                        class="form-control bg-crema-suave border-end-0"
+                        placeholder="Mínimo 8 caracteres"
                         required
                       >
-                      <button type="button" class="input-group-text bg-white border-start-0 text-marron px-3 cursor-pointer" @click="showPassword = !showPassword" title="Mostrar/Ocultar contraseña">
+                      <button
+                        type="button"
+                        class="input-group-text bg-white border-start-0 text-marron px-3 cursor-pointer"
+                        @click="showPassword = !showPassword"
+                        title="Mostrar/Ocultar contraseña"
+                      >
                         <i :class="showPassword ? 'bi bi-eye-slash-fill' : 'bi bi-eye-fill'"></i>
                       </button>
                     </div>
@@ -198,18 +214,23 @@ const registrarUsuario = async () => {
                     </div>
                   </div>
 
-                  <!-- CONFIRMAR CONTRASEÑA CON OJITO VISIBLE -->
+                  <!-- CONFIRMAR CONTRASEÑA -->
                   <div class="col-md-6">
                     <label class="form-label fw-bold text-marron small">Confirmar Contraseña *</label>
                     <div class="input-group">
-                      <input 
-                        :type="showPasswordConfirm ? 'text' : 'password'" 
-                        v-model="form.password_confirmation" 
-                        class="form-control bg-crema-suave border-end-0" 
-                        placeholder="Repite tu contraseña" 
+                      <input
+                        :type="showPasswordConfirm ? 'text' : 'password'"
+                        v-model="form.password_confirmation"
+                        class="form-control bg-crema-suave border-end-0"
+                        placeholder="Repite tu contraseña"
                         required
                       >
-                      <button type="button" class="input-group-text bg-white border-start-0 text-marron px-3 cursor-pointer" @click="showPasswordConfirm = !showPasswordConfirm" title="Mostrar/Ocultar contraseña">
+                      <button
+                        type="button"
+                        class="input-group-text bg-white border-start-0 text-marron px-3 cursor-pointer"
+                        @click="showPasswordConfirm = !showPasswordConfirm"
+                        title="Mostrar/Ocultar contraseña"
+                      >
                         <i :class="showPasswordConfirm ? 'bi bi-eye-slash-fill' : 'bi bi-eye-fill'"></i>
                       </button>
                     </div>
@@ -218,40 +239,38 @@ const registrarUsuario = async () => {
 
                 <!-- TÉRMINOS Y CONDICIONES -->
                 <div class="my-4 form-check">
-                  <input 
-                    class="form-check-input custom-checkbox" 
-                    type="checkbox" 
-                    v-model="form.terms" 
-                    id="terms" 
+                  <input
+                    class="form-check-input custom-checkbox"
+                    type="checkbox"
+                    v-model="form.terms"
+                    id="terms"
                     required
                   >
                   <label class="form-check-label text-muted small" for="terms">
-                    Acepto los <a href="#" class="text-naranja fw-semibold link-hover">Términos y Condiciones</a> y las <a href="#" class="text-naranja fw-semibold link-hover">Políticas de Privacidad</a>
+                    Acepto los <router-link to="/terminos" class="text-naranja fw-semibold link-hover">Términos y Condiciones</router-link> y las <router-link to="/privacidad" class="text-naranja fw-semibold link-hover">Políticas de Privacidad</router-link>
                   </label>
                 </div>
 
                 <!-- BOTÓN REGISTRARSE -->
-                <button 
-                  type="submit" 
+                <button
+                  type="submit"
                   class="btn btn-naranja w-100 fw-bold py-2 shadow-sm rounded-3 mb-3 d-flex align-items-center justify-content-center gap-2"
                   :disabled="cargando"
                 >
                   <span v-if="cargando" class="spinner-border spinner-border-sm" role="status"></span>
                   <span>✨ Crear Mi Cuenta</span>
                 </button>
-
               </form>
 
               <!-- YA TIENE CUENTA -->
               <div class="text-center mt-4 pt-3 border-top">
                 <p class="text-muted small mb-0">
-                  ¿Ya tienes una cuenta registrada? 
+                  ¿Ya tienes una cuenta registrada?
                   <router-link to="/login" class="text-naranja fw-bold text-decoration-none link-hover">
                     Inicia sesión aquí
                   </router-link>
                 </p>
               </div>
-
             </div>
           </div>
 
@@ -261,7 +280,6 @@ const registrarUsuario = async () => {
               <i class="bi bi-arrow-left me-1"></i> Volver a la página principal
             </router-link>
           </div>
-
         </div>
       </div>
     </div>

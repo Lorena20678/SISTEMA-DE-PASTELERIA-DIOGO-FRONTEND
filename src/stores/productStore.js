@@ -7,22 +7,27 @@ export const useProductStore = defineStore('products', {
     loading: false,
     error: null
   }),
+
   actions: {
     async fetchProducts() {
       this.loading = true
       this.error = null
       try {
         const response = await api.get('/products')
-        
-        // Mapeamos los productos para asegurar que el flag 'requierePreparacion' esté presente
-        this.products = response.data.map(product => ({
+        const rawList = Array.isArray(response.data)
+          ? response.data
+          : Array.isArray(response.data?.data)
+            ? response.data.data
+            : []
+
+        this.products = rawList.map((product) => ({
           ...product,
-          // Si tu base de datos envía 'requiere_preparacion', se asigna.
-          // Si no viene definido, tomará 'false' por defecto (stock listo en 30-45 min).
-          requierePreparacion: product.requiere_preparacion ?? product.requierePreparacion ?? false
+          requierePreparacion: Boolean(
+            product.requiere_preparacion ?? product.requierePreparacion
+          )
         }))
       } catch (err) {
-        this.error = 'Error al cargar los productos'
+        this.error = err?.response?.data?.message || 'Error al cargar los productos'
         console.error('Error fetching products:', err)
       } finally {
         this.loading = false

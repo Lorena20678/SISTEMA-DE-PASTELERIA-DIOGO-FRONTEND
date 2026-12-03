@@ -1,153 +1,114 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
-// 1. IMPORTAR EL STORE DEL CARRITO DESDE PINIA
 import { useCartStore } from '../stores/cart'
+import api from '@/services/api'
 
-// 2. INSTANCIAR ROUTE Y STORE
 const route = useRoute()
 const cartStore = useCartStore()
 
-// Categoria seleccionada para los filtros ('todas', 'mediana', 'grande', 'cupcake')
 const categoriaActiva = ref('todas')
-
-// Control visual para el botón de agregado (efecto verde temporal)
 const productoAgregadoId = ref(null)
+const cargando = ref(false)
+const promociones = ref([])
 
-// Función para mapear nombres de categoría recibidos por la URL desde la vista de Inicio
+const normalizarCategoriaQuery = (catQuery) => {
+  const cat = Array.isArray(catQuery) ? catQuery[0] : catQuery
+  if (!cat || typeof cat !== 'string') return 'todas'
+
+  if (cat.includes('Mediana')) return 'mediana'
+  if (cat.includes('Grande')) return 'grande'
+  if (cat.includes('Cupcake') || cat.includes('Packs')) return 'cupcake'
+  return 'todas'
+}
+
 const sincronizarCategoriaDesdeURL = () => {
-  const cat = route.query.categoria
-  if (!cat) {
-    categoriaActiva.value = 'todas'
-    return
+  categoriaActiva.value = normalizarCategoriaQuery(route.query.categoria)
+}
+
+const resolverImagen = (imagen, fallback) => {
+  if (!imagen) return fallback
+  if (imagen.startsWith('http://') || imagen.startsWith('https://') || imagen.startsWith('/')) {
+    return imagen
   }
-  
-  if (cat.includes('Mediana')) {
-    categoriaActiva.value = 'mediana'
-  } else if (cat.includes('Grande')) {
-    categoriaActiva.value = 'grande'
-  } else if (cat.includes('Cupcake') || cat.includes('Packs')) {
-    categoriaActiva.value = 'cupcake'
-  } else {
-    categoriaActiva.value = 'todas'
+  return `/images/${imagen.replace(/^images\//, '')}`
+}
+
+const inferirCategoriaPromo = (prod) => {
+  const rawCat = String(prod.categoria || prod.category || '').toLowerCase()
+  const texto = `${prod.nombre || prod.name || ''} ${rawCat}`.toLowerCase()
+
+  if (rawCat === 'mediana' || rawCat === 'grande' || rawCat === 'cupcake') {
+    return rawCat
+  }
+  if (texto.includes('mediana')) return 'mediana'
+  if (texto.includes('grande') || texto.includes('matrimonio') || texto.includes('evento')) return 'grande'
+  if (texto.includes('cupcake') || texto.includes('pack') || texto.includes('box')) return 'cupcake'
+  return 'todas'
+}
+
+const esProductoEnPromocion = (prod) => {
+  const precioActual = Number(prod.precioActual ?? prod.precio_actual ?? prod.precio ?? prod.price ?? 0)
+  const precioAnterior = Number(prod.precioAnterior ?? prod.precio_anterior ?? prod.original_price ?? 0)
+  const descuento = Number(prod.descuento ?? prod.discount ?? 0)
+  const flagPromo = Boolean(
+    prod.is_promo ||
+    prod.en_oferta ||
+    prod.promo ||
+    prod.promocion ||
+    prod.is_promotion
+  )
+
+  return flagPromo || descuento > 0 || (precioAnterior > 0 && precioActual > 0 && precioAnterior > precioActual)
+}
+
+const cargarPromociones = async () => {
+  cargando.value = true
+  try {
+    const response = await api.get('/products')
+    const lista = Array.isArray(response?.data)
+      ? response.data
+      : response?.data?.data || response?.data?.products || []
+
+    const filtrados = lista.filter(esProductoEnPromocion)
+    const origen = filtrados.length > 0 ? filtrados : lista
+
+    promociones.value = origen.map((item, idx) => {
+      const precioActual = Number(item.precioActual ?? item.precio_actual ?? item.precio ?? item.price ?? 0)
+      const precioAnterior = Number(item.precioAnterior ?? item.precio_anterior ?? item.original_price ?? 0)
+      const descuento = Number(item.descuento ?? item.discount ?? 0)
+      const fallback = 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=600&q=80'
+
+      return {
+        id: item.id ?? idx + 1,
+        nombre: item.nombre || item.name || 'Promoción Especial',
+        descripcion: item.descripcion || item.description || '',
+        categoria: inferirCategoriaPromo(item),
+        badge: item.badge || (descuento > 0 ? `-${descuento}% OFF` : 'OFERTA'),
+        badgeClass: item.badgeClass || 'bg-danger text-white',
+        precioAnterior,
+        precioActual,
+        imagen: resolverImagen(item.imagen || item.image_url, fallback),
+        fallbackImg: item.fallbackImg || fallback
+      }
+    })
+  } catch (error) {
+    console.warn('No se pudieron cargar las promociones desde /products:', error)
+    promociones.value = []
+  } finally {
+    cargando.value = false
   }
 }
 
-// Sincronizar al cargar la página y cuando cambie la URL
 onMounted(() => {
   sincronizarCategoriaDesdeURL()
+  cargarPromociones()
 })
 
 watch(() => route.query.categoria, () => {
   sincronizarCategoriaDesdeURL()
 })
 
-// ── CATÁLOGO DE PROMOCIONES (PRODUCTOS DEL CATÁLOGO + PACKS EXCLUSIVOS) ──
-const promociones = ref([
-  // --- CATEGORÍA: TORTAS MEDIANAS (Incrustadas del Catálogo) ---
-  {
-    id: 1, // ID coincide con Chocolate Fudge del Catálogo
-    nombre: 'Chocolate Fudge (Mediana)',
-    descripcion: 'Deliciosa torta de chocolate bañada en fudge artesanal. ¡Nuestra estrella!',
-    categoria: 'mediana',
-    badge: ' -20% OFF',
-    badgeClass: 'bg-danger text-white',
-    precioAnterior: 55.00,
-    precioActual: 44.00,
-    imagen: '/images/chocolate_fudge.jpg',
-    fallbackImg: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=600&q=80'
-  },
-  {
-    id: 6, // ID coincide con Torta de Fresa del Catálogo
-    nombre: 'Torta de Fresa (Mediana)',
-    descripcion: 'Bizcocho relleno de crema pastelera y fresas frescas seleccionadas.',
-    categoria: 'mediana',
-    badge: ' -15% OFF',
-    badgeClass: 'bg-danger text-white',
-    precioAnterior: 50.00,
-    precioActual: 42.50,
-    imagen: '/images/torta_fresa.jpg',
-    fallbackImg: 'https://images.unsplash.com/photo-1535141192574-5d4897c13136?auto=format&fit=crop&w=600&q=80'
-  },
-  {
-    id: 11, // ID coincide con Torta de Lúcuma del Catálogo
-    nombre: 'Torta de Lúcuma (Mediana)',
-    descripcion: 'Exquisita torta con manjar blanco y pulpa de lúcuma 100% natural.',
-    categoria: 'mediana',
-    badge: ' -15% OFF',
-    badgeClass: 'bg-danger text-white',
-    precioAnterior: 60.00,
-    precioActual: 51.00,
-    imagen: '/images/torta_lucuma.jpg',
-    fallbackImg: 'https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?auto=format&fit=crop&w=600&q=80'
-  },
-  {
-    id: 16, // ID coincide con Torta de Caramelo del Catálogo
-    nombre: 'Torta de Caramelo (Mediana)',
-    descripcion: 'Torta bañada en caramelo salado y frutos secos crujientes.',
-    categoria: 'mediana',
-    badge: '-20% OFF',
-    badgeClass: 'bg-danger text-white',
-    precioAnterior: 58.00,
-    precioActual: 46.40,
-    imagen: '/images/torta_caramelo.jpg',
-    fallbackImg: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=600&q=80'
-  },
-
-  // --- CATEGORÍA: TORTAS GRANDES (Eventos y Fiestas) ---
-  {
-    id: 201,
-    nombre: 'Torta Grande para Matrimonio',
-    descripcion: 'Elegante diseño de varios pisos con acabados finos y detalles florales.',
-    categoria: 'grande',
-    badge: '-20% OFF',
-    badgeClass: 'bg-danger text-white',
-    precioAnterior: 250.00,
-    precioActual: 200.00,
-    imagen: '/images/torta_fresa.jpg',
-    fallbackImg: 'https://images.unsplash.com/photo-1535141192574-5d4897c13136?auto=format&fit=crop&w=600&q=80'
-  },
-  {
-    id: 202,
-    nombre: 'Torta Grande de Cumpleaños Fiesta',
-    descripcion: 'Ideal para 30 a 40 personas. Relleno de manjar blanco y durazno.',
-    categoria: 'grande',
-    badge: '-15% OFF',
-    badgeClass: 'bg-danger text-white',
-    precioAnterior: 140.00,
-    precioActual: 119.00,
-    imagen: '/images/chocolate_fudge.jpg',
-    fallbackImg: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=600&q=80'
-  },
-
-  // --- CATEGORÍA: CUPCAKES & PACKS (Ofertas Especiales) ---
-  {
-    id: 301,
-    nombre: 'Pack 6 Cupcakes Surtidos 2x1',
-    descripcion: 'Lleva 2 packs de 6 unidades con toppings variados de manjar, fudge y vainilla.',
-    categoria: 'cupcake',
-    badge: '2x1 DÚO',
-    badgeClass: 'bg-warning text-dark',
-    precioAnterior: 70.00,
-    precioActual: 35.00,
-    imagen: '/img/productos/cupcake-pack-surtido.jpg',
-    fallbackImg: 'https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?auto=format&fit=crop&w=600&q=80'
-  },
-  {
-    id: 302,
-    nombre: 'Box 12 Mini Cupcakes Red Velvet',
-    descripcion: 'Suaves ponquecitos terciopelo rojo cubiertos con frosting de queso crema.',
-    categoria: 'cupcake',
-    badge: '-30% OFF',
-    badgeClass: 'bg-danger text-white',
-    precioAnterior: 50.00,
-    precioActual: 35.00,
-    imagen: '/img/productos/cupcake-red-velvet.jpg',
-    fallbackImg: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=600&q=80'
-  }
-])
-
-// Filtrar las promociones según el botón activo
 const promocionesFiltradas = computed(() => {
   if (categoriaActiva.value === 'todas') {
     return promociones.value
@@ -155,12 +116,11 @@ const promocionesFiltradas = computed(() => {
   return promociones.value.filter(p => p.categoria === categoriaActiva.value)
 })
 
-// Función para agregar al carrito con feedback visual
 const agregarAlCarrito = (item) => {
   const productoNormalizado = {
     id: item.id,
     nombre: item.nombre,
-    precioActual: item.precioActual,
+    precioActual: Number(item.precioActual || 0),
     imagen: item.imagen,
     cantidad: 1
   }
@@ -169,20 +129,18 @@ const agregarAlCarrito = (item) => {
     cartStore.addToCart(productoNormalizado)
   } else if (cartStore.agregarProducto) {
     cartStore.agregarProducto(productoNormalizado)
-  } else {
+  } else if (cartStore.items) {
     cartStore.items.push(productoNormalizado)
   }
 
-  // Activa animación de confirmación
   productoAgregadoId.value = item.id
   setTimeout(() => {
     productoAgregadoId.value = null
   }, 1500)
 }
 
-// Manejo de error de imagen: si no se encuentra la ruta local, activa la fallbackImg
 const handleImgError = (e, fallbackUrl) => {
-  if (e.target.src !== fallbackUrl) {
+  if (fallbackUrl && e.target.src !== fallbackUrl) {
     e.target.src = fallbackUrl
   }
 }
@@ -191,7 +149,6 @@ const handleImgError = (e, fallbackUrl) => {
 <template>
   <div class="promotions-page py-5 bg-light-diogo">
     <div class="container">
-      
       <!-- CABECERA -->
       <div class="text-center mb-5">
         <span class="badge bg-orange text-white px-3 py-2 text-uppercase rounded-pill fw-bold mb-2 shadow-sm">
@@ -203,28 +160,32 @@ const handleImgError = (e, fallbackUrl) => {
 
       <!-- BOTONES DE FILTRO DE CATEGORÍA -->
       <div class="d-flex justify-content-center gap-2 mb-5 flex-wrap">
-        <button 
+        <button
+          type="button"
           class="btn rounded-pill px-4 fw-bold shadow-sm transition-all"
           :class="categoriaActiva === 'todas' ? 'btn-orange' : 'btn-outline-dark-diogo'"
           @click="categoriaActiva = 'todas'"
         >
           Todas las Ofertas
         </button>
-        <button 
+        <button
+          type="button"
           class="btn rounded-pill px-4 fw-bold shadow-sm transition-all"
           :class="categoriaActiva === 'mediana' ? 'btn-orange' : 'btn-outline-dark-diogo'"
           @click="categoriaActiva = 'mediana'"
         >
           Tortas Medianas
         </button>
-        <button 
+        <button
+          type="button"
           class="btn rounded-pill px-4 fw-bold shadow-sm transition-all"
           :class="categoriaActiva === 'grande' ? 'btn-orange' : 'btn-outline-dark-diogo'"
           @click="categoriaActiva = 'grande'"
         >
           Tortas Grandes
         </button>
-        <button 
+        <button
+          type="button"
           class="btn rounded-pill px-4 fw-bold shadow-sm transition-all"
           :class="categoriaActiva === 'cupcake' ? 'btn-orange' : 'btn-outline-dark-diogo'"
           @click="categoriaActiva = 'cupcake'"
@@ -233,24 +194,34 @@ const handleImgError = (e, fallbackUrl) => {
         </button>
       </div>
 
+      <div v-if="cargando" class="text-center py-5">
+        <div class="spinner-border text-warning" role="status"></div>
+        <p class="text-muted mt-2">Cargando promociones...</p>
+      </div>
+
+      <div v-else-if="promocionesFiltradas.length === 0" class="text-center py-5 bg-white rounded-4 border">
+        <p class="text-muted mb-3">No hay promociones disponibles en esta categoría por el momento.</p>
+        <button type="button" class="btn btn-orange rounded-pill px-4 py-2 fw-bold btn-sm" @click="categoriaActiva = 'todas'">
+          Ver todas las ofertas
+        </button>
+      </div>
+
       <!-- GRID DE TARJETAS DE PROMOCIÓN -->
-      <div class="row g-4">
-        <div 
-          v-for="item in promocionesFiltradas" 
-          :key="item.id" 
+      <div v-else class="row g-4">
+        <div
+          v-for="item in promocionesFiltradas"
+          :key="item.id"
           class="col-12 col-md-6 col-lg-4"
         >
           <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden promo-card">
-            
-            <!-- CONTENEDOR IMAGEN -->
             <div class="position-relative overflow-hidden" style="height: 240px;">
-              <img 
-                :src="item.imagen" 
+              <img
+                :src="item.imagen"
                 :alt="item.nombre"
                 class="w-100 h-100 object-fit-cover promo-img"
                 @error="(e) => handleImgError(e, item.fallbackImg)"
               />
-              <span 
+              <span
                 class="position-absolute top-0 start-0 m-3 badge px-3 py-2 rounded-pill fw-bold shadow-sm"
                 :class="item.badgeClass"
               >
@@ -258,7 +229,6 @@ const handleImgError = (e, fallbackUrl) => {
               </span>
             </div>
 
-            <!-- CUERPO DE LA TARJETA -->
             <div class="card-body p-4 d-flex flex-column justify-content-between">
               <div>
                 <h5 class="fw-bold text-dark-diogo mb-2">{{ item.nombre }}</h5>
@@ -266,16 +236,15 @@ const handleImgError = (e, fallbackUrl) => {
               </div>
 
               <div>
-                <!-- PRECIOS -->
                 <div class="d-flex align-items-baseline gap-2 mb-3">
-                  <span class="fs-4 fw-black text-orange">S/ {{ item.precioActual.toFixed(2) }}</span>
-                  <span class="text-muted text-decoration-line-through small">
-                    S/ {{ item.precioAnterior.toFixed(2) }}
+                  <span class="fs-4 fw-black text-orange">S/ {{ Number(item.precioActual || 0).toFixed(2) }}</span>
+                  <span v-if="Number(item.precioAnterior || 0) > 0" class="text-muted text-decoration-line-through small">
+                    S/ {{ Number(item.precioAnterior).toFixed(2) }}
                   </span>
                 </div>
 
-                <!-- BOTÓN AGREGAR AL CARRITO CON INTERACCIÓN VERDE -->
-                <button 
+                <button
+                  type="button"
                   @click="agregarAlCarrito(item)"
                   class="btn w-100 fw-bold rounded-pill shadow-sm d-flex align-items-center justify-content-center gap-2 py-2 transition-all"
                   :class="productoAgregadoId === item.id ? 'btn-success' : 'btn-orange'"
@@ -293,11 +262,9 @@ const handleImgError = (e, fallbackUrl) => {
                 </button>
               </div>
             </div>
-
           </div>
         </div>
       </div>
-
     </div>
   </div>
 </template>

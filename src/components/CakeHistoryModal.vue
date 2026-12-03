@@ -6,7 +6,7 @@
           <span class="badge-comunidad">Historial Real de Tortas · Pastelería Diogo</span>
           <h3>Historial de tortas hechas por usuarios</h3>
           <p>
-            {{ tortasFiltradas.length }} {{ tortasFiltradas.length === 1 ? 'diseño registrado' : 'diseños registrados' }} en base de datos · Meta de comunidad: {{ META_REUTILIZACIONES }} reutilizaciones
+            {{ tortasFiltradas.length }} {{ tortasFiltradas.length === 1 ? 'diseño registrado' : 'diseños registrados' }} en base de datos · Meta de comunidad: {{ metaReutilizaciones }} reutilizaciones
           </p>
         </div>
         <div class="d-flex gap-2">
@@ -19,11 +19,11 @@
         </div>
       </div>
 
-      <!-- PISTA DE CARRERA HACIA LA META (100 REUTILIZACIONES) ARRIBA DE LOS FILTROS -->
+      <!-- PISTA DE CARRERA HACIA LA META ARRIBA DE LOS FILTROS -->
       <div class="carrera-meta-box">
         <div class="carrera-meta-top">
           <div class="carrera-lider-info">
-            <span class="carrera-tag-meta">Meta: {{ META_REUTILIZACIONES }} reutilizaciones</span>
+            <span class="carrera-tag-meta">Meta: {{ metaReutilizaciones }} reutilizaciones</span>
             <template v-if="liderCarrera">
               <span class="carrera-ganador-texto">
                 Va ganando: <strong>{{ liderCarrera.usuario }}</strong>
@@ -38,7 +38,7 @@
           </div>
 
           <div class="carrera-progreso-num">
-            <strong>{{ reutilizacionesLider }} / {{ META_REUTILIZACIONES }}</strong>
+            <strong>{{ reutilizacionesLider }} / {{ metaReutilizaciones }}</strong>
             <span>({{ porcentajeMeta }}%)</span>
           </div>
         </div>
@@ -51,7 +51,7 @@
           <div
             class="carrera-conejito-mover"
             :style="{ left: `calc(${porcentajeMeta}% - ${porcentajeMeta * 0.42}px)` }"
-            :title="liderCarrera ? `Va ganando: ${liderCarrera.usuario} (${reutilizacionesLider}/${META_REUTILIZACIONES})` : 'Inicio de la carrera'"
+            :title="liderCarrera ? `Va ganando: ${liderCarrera.usuario} (${reutilizacionesLider}/${metaReutilizaciones})` : 'Inicio de la carrera'"
           >
             <img
               src="/personalizar/conejito/metaconejito.gif"
@@ -65,12 +65,12 @@
             src="/personalizar/conejito/bandera.png"
             alt="Bandera de meta"
             class="carrera-bandera-meta"
-            title="Meta: 100 reutilizaciones"
+            :title="`Meta: ${metaReutilizaciones} reutilizaciones`"
           />
         </div>
 
         <p class="carrera-ayuda-tip">
-          El premio al creador se activa al llegar a {{ META_REUTILIZACIONES }} reutilizaciones. Si distintos usuarios reutilizan tortas de distintos creadores, el nombre del líder cambia en vivo en la pista.
+          El premio al creador se activa al llegar a {{ metaReutilizaciones }} reutilizaciones. Si distintos usuarios reutilizan tortas de distintos creadores, el nombre del líder cambia en vivo en la pista.
         </p>
       </div>
 
@@ -99,7 +99,7 @@
 
         <div class="chips-filtro-historial">
           <button
-            v-for="cat in CATEGORIAS_HISTORIAL"
+            v-for="cat in categoriasHistorial"
             :key="cat"
             type="button"
             class="chip-cat-historial"
@@ -129,19 +129,19 @@
             v-for="item in tortasFiltradas"
             :key="item.id"
             class="pin-torta-card"
-            :class="{ 'pin-premio': item.es_top_premio && Number(item.reutilizaciones || 0) >= META_REUTILIZACIONES }"
+            :class="{ 'pin-premio': Boolean(item.premio_desbloqueado) }"
           >
             <div class="pin-imagen-wrap">
               <img :src="item.imagen" :alt="item.titulo" loading="lazy" />
               <span class="pin-badge-ocasion">{{ item.tematica }}</span>
               <span
-                v-if="item.es_top_premio && Number(item.reutilizaciones || 0) >= META_REUTILIZACIONES"
+                v-if="item.premio_desbloqueado"
                 class="pin-badge-premio"
               >
-                Meta 100 alcanzada
+                {{ item.etiqueta_premio || `Meta ${metaReutilizaciones} alcanzada` }}
               </span>
               <span class="pin-badge-pisos">
-                {{ normalizarPisos(item.pisos) }} {{ normalizarPisos(item.pisos) === 1 ? 'piso' : 'pisos' }} · {{ item.tamano }}
+                {{ item.pisos_texto || `${normalizarPisos(item.pisos)} ${normalizarPisos(item.pisos) === 1 ? 'piso' : 'pisos'}` }} · {{ item.tamano }}
               </span>
             </div>
 
@@ -153,15 +153,15 @@
                   <small>{{ item.titulo }}</small>
                 </div>
                 <span class="pin-contador-uso" title="Veces reutilizada por otros usuarios">
-                   {{ item.reutilizaciones || 0 }}
+                  {{ item.reutilizaciones ?? 0 }}
                 </span>
               </div>
 
               <div
-                v-if="item.es_top_premio && Number(item.reutilizaciones || 0) >= META_REUTILIZACIONES"
+                v-if="item.premio_desbloqueado"
                 class="pin-premio-box"
               >
-                Premio desbloqueado para <strong>{{ item.usuario }}</strong>: Vale S/ 15 dscto. en próximo pedido
+                Premio desbloqueado para <strong>{{ item.usuario }}</strong><span v-if="item.descripcion_premio">: {{ item.descripcion_premio }}</span>
               </div>
 
               <p class="pin-detalles-sabor">
@@ -172,7 +172,7 @@
               </p>
 
               <div class="pin-footer-acciones">
-                <span class="pin-precio">S/ {{ Number(item.precio || 0).toFixed(2) }}</span>
+                <span class="pin-precio">{{ item.precio_formateado || `S/ ${Number(item.precio || 0).toFixed(2)}` }}</span>
                 <div class="pin-botones">
                   <button
                     type="button"
@@ -206,8 +206,6 @@ import {
   normalizarPisos
 } from '@/data/tortasComunidadData'
 
-const META_REUTILIZACIONES = 100
-
 const props = defineProps({
   items: {
     type: Array,
@@ -220,6 +218,18 @@ const props = defineProps({
   errorCarga: {
     type: String,
     default: ''
+  },
+  metaReutilizaciones: {
+    type: Number,
+    default: 100
+  },
+  lider: {
+    type: Object,
+    default: null
+  },
+  porcentajeMetaApi: {
+    type: Number,
+    default: null
   }
 })
 
@@ -227,6 +237,8 @@ defineEmits(['close', 'select', 'add-to-cart', 'refresh'])
 
 const busqueda = ref('')
 const filtroCategoria = ref('Todas')
+
+const categoriasHistorial = computed(() => CATEGORIAS_HISTORIAL)
 
 const tortasFiltradas = computed(() =>
   filtrarTortasHistorial(props.items, {
@@ -236,6 +248,7 @@ const tortasFiltradas = computed(() =>
 )
 
 const liderCarrera = computed(() => {
+  if (props.lider) return props.lider
   if (!Array.isArray(props.items) || props.items.length === 0) return null
   const ordenados = [...props.items].sort(
     (a, b) => Number(b.reutilizaciones || 0) - Number(a.reutilizaciones || 0)
@@ -248,7 +261,11 @@ const liderCarrera = computed(() => {
 const reutilizacionesLider = computed(() => Number(liderCarrera.value?.reutilizaciones || 0))
 
 const porcentajeMeta = computed(() => {
-  return Math.min(100, Math.max(0, Math.round((reutilizacionesLider.value / META_REUTILIZACIONES) * 100)))
+  if (typeof props.porcentajeMetaApi === 'number') {
+    return Math.min(100, Math.max(0, props.porcentajeMetaApi))
+  }
+  const meta = props.metaReutilizaciones || 100
+  return Math.min(100, Math.max(0, Math.round((reutilizacionesLider.value / meta) * 100)))
 })
 </script>
 

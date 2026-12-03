@@ -5,34 +5,39 @@ import { useCartStore } from '../stores/cart'
 const cartStore = useCartStore()
 const router = useRouter()
 
-// Dentro del <script setup> de CartView.vue
+const tieneToken = () => {
+  try {
+    return Boolean(
+      localStorage.getItem('auth_token') ||
+      localStorage.getItem('token') ||
+      localStorage.getItem('diogo_token')
+    )
+  } catch {
+    return false
+  }
+}
 
 const procederAComprar = () => {
-  const token = localStorage.getItem('auth_token')
-
-  if (token) {
-    // Si ya tiene sesión activa, va directo al Checkout
+  if (tieneToken()) {
     router.push('/checkout')
   } else {
-    // Si no ha iniciado sesión, guardamos el destino y lo enviamos a registrarse
     localStorage.setItem('redirect_after_login', '/checkout')
     router.push('/register')
   }
 }
 
-// Controladores para incrementar / decrementar cantidad
 const aumentarCantidad = (item) => {
-  if (cartStore.addToCart) {
-    cartStore.addToCart(item, 1)
-  } else if (item.cantidad !== undefined) {
-    item.cantidad++
+  if (cartStore.updateQuantity) {
+    cartStore.updateQuantity(item.id, 1)
+  } else if (cartStore.addToCart) {
+    cartStore.addToCart(item)
   }
 }
 
 const disminuirCantidad = (item) => {
-  if (item.cantidad > 1) {
-    item.cantidad--
-  } else {
+  if (cartStore.updateQuantity) {
+    cartStore.updateQuantity(item.id, -1)
+  } else if (cartStore.removeFromCart) {
     cartStore.removeFromCart(item.id)
   }
 }
@@ -61,21 +66,21 @@ const disminuirCantidad = (item) => {
                 <tbody>
                   <tr v-for="item in cartStore.items" :key="item.id">
                     <td><strong>{{ item.nombre }}</strong></td>
-                    <td>S/ {{ Number(item.precioActual || item.precio).toFixed(2) }}</td>
-                    
+                    <td>S/ {{ Number(item.precioActual ?? item.precio ?? item.price ?? 0).toFixed(2) }}</td>
+
                     <!-- SELECTOR DE CANTIDAD (+ / -) -->
                     <td class="text-center">
                       <div class="d-inline-flex align-items-center border rounded-3 bg-light">
-                        <button 
-                          @click="disminuirCantidad(item)" 
+                        <button
+                          @click="disminuirCantidad(item)"
                           class="btn btn-sm btn-link text-decoration-none text-dark fw-bold px-2 py-0"
                           title="Disminuir"
                         >
                           -
                         </button>
                         <span class="px-2 fw-bold text-dark-diogo small">{{ item.cantidad }}</span>
-                        <button 
-                          @click="aumentarCantidad(item)" 
+                        <button
+                          @click="aumentarCantidad(item)"
                           class="btn btn-sm btn-link text-decoration-none text-dark fw-bold px-2 py-0"
                           title="Aumentar"
                         >
@@ -84,9 +89,13 @@ const disminuirCantidad = (item) => {
                       </div>
                     </td>
 
-                    <td class="fw-bold">S/ {{ (Number(item.precioActual || item.precio) * item.cantidad).toFixed(2) }}</td>
+                    <td class="fw-bold">
+                      S/ {{ (Number(item.precioActual ?? item.precio ?? item.price ?? 0) * (Number(item.cantidad) || 1)).toFixed(2) }}
+                    </td>
                     <td>
-                      <button @click="cartStore.removeFromCart(item.id)" class="btn btn-sm btn-outline-danger">Eliminar</button>
+                      <button @click="cartStore.removeFromCart(item.id)" class="btn btn-sm btn-outline-danger">
+                        Eliminar
+                      </button>
                     </td>
                   </tr>
                 </tbody>
@@ -101,25 +110,23 @@ const disminuirCantidad = (item) => {
             <h5 class="fw-bold mb-3">Resumen de Orden</h5>
             <div class="d-flex justify-content-between mb-2">
               <span>Subtotal:</span>
-              <span>S/ {{ Number(cartStore.subtotalPrice || 0).toFixed(2) }}</span>
+              <span>S/ {{ Number(cartStore.subtotalPrice ?? 0).toFixed(2) }}</span>
             </div>
             <div class="d-flex justify-content-between mb-2">
               <span>Delivery:</span>
-              <span>S/ {{ Number(cartStore.deliveryFee || 0).toFixed(2) }}</span>
+              <span>S/ {{ Number(cartStore.deliveryFee ?? 0).toFixed(2) }}</span>
             </div>
             <hr>
             <div class="d-flex justify-content-between fw-bold fs-5 mb-4 text-dark-diogo">
               <span>Total:</span>
-              <span class="text-orange">S/ {{ Number(cartStore.totalPrice || 0).toFixed(2) }}</span>
+              <span class="text-orange">S/ {{ Number(cartStore.totalPrice ?? 0).toFixed(2) }}</span>
             </div>
 
             <div class="d-grid gap-3">
-              <!-- Botón Proceder a Comprar con fondo marrón oscuro corporativo -->
               <button @click="procederAComprar" class="btn btn-proceder btn-lg w-100 fw-bold rounded-3 shadow-sm">
                 Proceder a Comprar
               </button>
 
-              <!-- Botón Seguir Comprando -->
               <router-link to="/catalogo" class="btn btn-outline-orange btn-lg w-100 fw-bold rounded-3 text-decoration-none text-center shadow-sm">
                 Seguir Comprando
               </router-link>
@@ -149,7 +156,6 @@ const disminuirCantidad = (item) => {
 .btn-orange { background-color: #E56A00; color: white; border: none; }
 .btn-orange:hover { background-color: #c95c00; color: white; }
 
-/* Estilo para el botón Proceder a Comprar con fondo marrón oscuro corporativo */
 .btn-proceder {
   background-color: #362016;
   border: 2px solid #362016;

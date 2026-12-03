@@ -5,14 +5,11 @@ import api from '@/services/api'
 
 const cartStore = useCartStore()
 
-// Estado de productos cargados desde la API REST en Laravel
 const productosDestacados = ref([])
 const cargando = ref(true)
-
-// Control visual para el botón de agregado (efecto verde temporal)
+const errorProductos = ref('')
 const productoAgregadoId = ref(null)
 
-// Cargar productos destacados con tiempo límite de seguridad (3 segundos)
 onMounted(async () => {
   const timeout = new Promise((_, reject) =>
     setTimeout(() => reject(new Error('Tiempo de espera agotado')), 3000)
@@ -24,44 +21,58 @@ onMounted(async () => {
       timeout
     ])
 
-    if (response && response.data && response.data.length > 0) {
-      productosDestacados.value = response.data.slice(0, 4)
+    const lista = Array.isArray(response?.data)
+      ? response.data
+      : response?.data?.data || response?.data?.products || []
+
+    if (lista.length > 0) {
+      productosDestacados.value = lista.slice(0, 4)
     } else {
-      throw new Error('Sin datos en la API')
+      productosDestacados.value = []
+      errorProductos.value = 'No hay productos disponibles por el momento.'
     }
   } catch (error) {
-    console.warn('API no disponible en Inicio. Usando respaldo local:', error)
-
-    productosDestacados.value = [
-      { id: 1, nombre: 'Chocolate Fudge', descripcion: 'Deliciosa torta de chocolate bañada en fudge artesanal.', precioActual: 55.00, imagen: 'chocolate_fudge.jpg' },
-      { id: 6, nombre: 'Torta de Fresa', descripcion: 'Bizcocho relleno de crema y fresas frescas.', precioActual: 50.00, imagen: 'torta_fresa.jpg' },
-      { id: 11, nombre: 'Torta de Lúcuma', descripcion: 'Exquisita torta con manjar y pulpa de lúcuma.', precioActual: 60.00, imagen: 'torta_lucuma.jpg' },
-      { id: 16, nombre: 'Torta de Caramelo', descripcion: 'Torta bañada en caramelo salado y frutos secos.', precioActual: 58.00, imagen: 'torta_caramelo.jpg' }
-    ]
+    console.warn('No se pudieron cargar los productos destacados desde la API:', error)
+    productosDestacados.value = []
+    errorProductos.value = 'No se pudieron cargar los productos destacados en este momento.'
   } finally {
     cargando.value = false
   }
 })
 
-// Función helper para obtener un valor numérico seguro sin error NaN
-const formatearPrecio = (prod) => {
-  const monto = prod.precioActual || prod.precio || prod.price || 0
-  return Number(monto).toFixed(2)
+const obtenerPrecioNumerico = (prod) => {
+  const monto = prod.precioActual ?? prod.precio ?? prod.price ?? 0
+  const numero = Number(monto)
+  return Number.isFinite(numero) ? numero : 0
 }
 
-// Acción de Agregar al Carrito sin salir de la página de inicio
+const formatearPrecio = (prod) => {
+  return obtenerPrecioNumerico(prod).toFixed(2)
+}
+
+const resolverImagenProducto = (prod) => {
+  const ruta = prod.imagen || prod.image_url || ''
+  if (!ruta) {
+    return 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=800&auto=format&fit=crop'
+  }
+  if (ruta.startsWith('http://') || ruta.startsWith('https://') || ruta.startsWith('/')) {
+    return ruta
+  }
+  return `/images/${ruta.replace(/^images\//, '')}`
+}
+
 const agregarAlPedido = (producto) => {
   const itemNormalizado = {
     id: producto.id,
     nombre: producto.nombre || producto.name,
-    precioActual: Number(producto.precioActual || producto.precio || producto.price || 0),
-    imagen: producto.imagen || producto.image_url,
+    precioActual: obtenerPrecioNumerico(producto),
+    imagen: resolverImagenProducto(producto),
     cantidad: 1
   }
 
   if (cartStore.addToCart) {
     cartStore.addToCart(itemNormalizado)
-  } else {
+  } else if (cartStore.items) {
     cartStore.items.push(itemNormalizado)
   }
 
@@ -75,10 +86,8 @@ const agregarAlPedido = (producto) => {
 
 <template>
   <div class="home-container">
-
     <!-- HERO / BANNER CON VIDEO FULL-WIDTH -->
     <section class="hero-video-section position-relative d-flex align-items-center justify-content-center text-center text-white overflow-hidden" style="min-height: 80vh;">
-      <!-- Video de Fondo en Bucle Dinámico -->
       <video
         autoplay
         loop
@@ -92,10 +101,8 @@ const agregarAlPedido = (producto) => {
         Tu navegador no soporta el formato de video.
       </video>
 
-      <!-- Overlay Semitransparente Cálido Corporativo -->
       <div class="hero-video-overlay position-absolute top-0 start-0 w-100 h-100 z-1"></div>
 
-      <!-- Contenido Principal -->
       <div class="container position-relative z-2 py-5">
         <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fw-bold text-uppercase mb-3 shadow">
           Hechas con amor
@@ -166,7 +173,6 @@ const agregarAlPedido = (producto) => {
     <!-- 3. PRODUCTOS DESTACADOS -->
     <section class="productos-destacados py-5">
       <div class="container-fluid px-lg-5">
-
         <div class="d-flex justify-content-between align-items-center mb-4">
           <h2 class="fw-bold m-0 display-6 titulo-seccion-diogo">Productos destacados</h2>
           <router-link to="/catalogo" class="fw-bold text-decoration-none enlace-naranja-diogo">Ver todos →</router-link>
@@ -177,12 +183,19 @@ const agregarAlPedido = (producto) => {
           <p class="text-muted mt-2">Cargando productos de Pastelería Diogo...</p>
         </div>
 
+        <div v-else-if="productosDestacados.length === 0" class="text-center py-4 bg-white rounded-4 border">
+          <p class="text-muted mb-3">{{ errorProductos || 'No hay productos destacados disponibles.' }}</p>
+          <router-link to="/catalogo" class="btn btn-naranja rounded-pill px-4 py-2 fw-bold btn-sm">
+            Ir al catálogo
+          </router-link>
+        </div>
+
         <div v-else class="row g-4">
           <div v-for="prod in productosDestacados" :key="prod.id" class="col-12 col-sm-6 col-md-3">
             <div class="card producto-card-diogo h-100 border-0 shadow-sm rounded-4 overflow-hidden">
               <div class="position-relative overflow-hidden" style="height: 220px;">
                 <img
-                  :src="prod.imagen ? `/images/${prod.imagen}` : 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=800&auto=format&fit=crop'"
+                  :src="resolverImagenProducto(prod)"
                   :alt="prod.nombre || prod.name"
                   class="w-100 h-100 object-fit-cover hover-zoom"
                   @error="(e) => { e.target.src = 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=800&auto=format&fit=crop' }"
@@ -210,14 +223,12 @@ const agregarAlPedido = (producto) => {
             </div>
           </div>
         </div>
-
       </div>
     </section>
 
     <!-- 4. SECCIÓN DE PROMOCIONES ESPECIALES -->
     <section class="promos-section py-5">
       <div class="container-fluid px-lg-5">
-
         <div class="d-flex align-items-center justify-content-between mb-4">
           <div>
             <span class="text-uppercase fw-bold tracking-wide fs-7 enlace-naranja-diogo">Oportunidades Dulces</span>
@@ -229,8 +240,6 @@ const agregarAlPedido = (producto) => {
         </div>
 
         <div class="row g-4">
-
-          <!-- Promo 1: Tortas Medianas -->
           <div class="col-12 col-md-4">
             <div class="promo-card-modern shadow-sm h-100 border rounded-4 overflow-hidden d-flex flex-column">
               <div class="promo-img-wrapper position-relative">
@@ -249,7 +258,6 @@ const agregarAlPedido = (producto) => {
             </div>
           </div>
 
-          <!-- Promo 2: Tortas Grandes -->
           <div class="col-12 col-md-4">
             <div class="promo-card-modern shadow-sm h-100 border rounded-4 overflow-hidden d-flex flex-column">
               <div class="promo-img-wrapper position-relative">
@@ -268,7 +276,6 @@ const agregarAlPedido = (producto) => {
             </div>
           </div>
 
-          <!-- Promo 3: Cupcakes & Packs -->
           <div class="col-12 col-md-4">
             <div class="promo-card-modern shadow-sm h-100 border rounded-4 overflow-hidden d-flex flex-column">
               <div class="promo-img-wrapper position-relative">
@@ -286,11 +293,9 @@ const agregarAlPedido = (producto) => {
               </div>
             </div>
           </div>
-
         </div>
       </div>
     </section>
-
   </div>
 </template>
 

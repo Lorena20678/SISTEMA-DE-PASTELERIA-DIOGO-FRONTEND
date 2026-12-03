@@ -6,6 +6,7 @@ import api from '../services/api'
 import { normalizarPisos } from '@/data/tortasComunidadData'
 
 const CakeHistoryModal = defineAsyncComponent(() => import('@/components/CakeHistoryModal.vue'))
+
 const router = useRouter()
 const cartStore = useCartStore()
 
@@ -13,17 +14,42 @@ const cartStore = useCartStore()
 const pasoActual = ref(1)
 const totalPasos = 5
 
-// === [BISCOCHITO: 5 GIFS POR PASO + GLOBO DE DIÁLOGO SIN RECTÁNGULO EN EL GIF] ===
+// === [BISCOCHITO: 5 GIFS POR PASO + GLOBO DE DIÁLOGO] ===
 const biscochitoData = [
-  { paso: 1, gif: '/personalizar/conejito/biscochito-paso-1.gif', titulo: '1. Elige la ocasión de tu torta', frase: '¡Hola! Soy Biscochito. ¡Qué tal, futuro maestro pastelero! Aquí eliges la ocasión: ¿Cumpleaños, Boda, Promoción, Bautizo, Aniversario o Baby Shower? ¡Tú manda, que yo anoto!' },
-  { paso: 2, gif: '/personalizar/conejito/biscochito-paso-2.gif', titulo: '2. Foto de referencia y prompt extraído', frase: '¡Sube aquí la foto de tu personaje o estilo favorito! Yo le echo un ojito, saco el prompt y te aviso cuando esté listo.' },
-  { paso: 3, gif: '/personalizar/conejito/biscochito-paso-3.gif', titulo: '3. Detalles del tema y adicionales', frase: '¿Quieres darle un toque extra? Aquí puedes agregar más detalles o elegir cositas que combinen con tu tema, ¡sin miedo al éxito!' },
-  { paso: 4, gif: '/personalizar/conejito/biscochito-paso-4.gif', titulo: '4. Forma, pisos, decoración y relleno', frase: '¡Ahora sí viene lo sabroso! Aquí puedes elegir la forma, los pisos de tu torta, el tamaño, la decoración y el relleno.' },
-  { paso: 5, gif: '/personalizar/conejito/biscochito-paso-5.gif', titulo: '5. Edad, dedicatoria, fecha y tu nombre', frase: '¡Casi lista para salir del horno! Pon la edad si aplica, completa tu dedicatoria, indica la fecha de entrega o recojo y escribe tu nombre para dejarla de lujo.' }
+  {
+    paso: 1,
+    gif: '/personalizar/conejito/biscochito-paso-1.gif',
+    titulo: '1. Elige la ocasión de tu torta',
+    frase: '¡Hola! Soy Biscochito. ¡Qué tal, futuro maestro pastelero! Aquí eliges la ocasión: ¿Cumpleaños, Boda, Promoción, Bautizo, Aniversario o Baby Shower? ¡Tú manda, que yo anoto!'
+  },
+  {
+    paso: 2,
+    gif: '/personalizar/conejito/biscochito-paso-2.gif',
+    titulo: '2. Foto de referencia y prompt extraído',
+    frase: '¡Sube aquí la foto de tu personaje o estilo favorito! Yo le echo un ojito, saco el prompt y te aviso cuando esté listo.'
+  },
+  {
+    paso: 3,
+    gif: '/personalizar/conejito/biscochito-paso-3.gif',
+    titulo: '3. Detalles del tema y adicionales',
+    frase: '¿Quieres darle un toque extra? Aquí puedes agregar más detalles o elegir cositas que combinen con tu tema, ¡sin miedo al éxito!'
+  },
+  {
+    paso: 4,
+    gif: '/personalizar/conejito/biscochito-paso-4.gif',
+    titulo: '4. Forma, pisos, decoración y relleno',
+    frase: '¡Ahora sí viene lo sabroso! Aquí puedes elegir la forma, los pisos de tu torta, el tamaño, la decoración y el relleno.'
+  },
+  {
+    paso: 5,
+    gif: '/personalizar/conejito/biscochito-paso-5.gif',
+    titulo: '5. Edad, dedicatoria, fecha y tu nombre',
+    frase: '¡Casi lista para salir del horno! Pon la edad si aplica, completa tu dedicatoria, indica la fecha de entrega o recojo y escribe tu nombre para dejarla de lujo.'
+  }
 ]
 
 const biscochitoActual = computed(() => {
-  return biscochitoData.find(b => b.paso === pasoActual.value) || biscochitoData[0]
+  return biscochitoData.find((b) => b.paso === pasoActual.value) || biscochitoData[0]
 })
 
 const gifBiscochitoError = ref(false)
@@ -124,27 +150,46 @@ watch(
   { immediate: true }
 )
 
-// === [6 TEMÁTICAS / OCASIONES EN BLOQUE SIMÉTRICO 3x2 / 2x3] ===
-const opcionesTematicas = [
-  { id: 'cumpleanos', label: 'Cumpleaños', subtitulo: 'Personajes, temas o sorpresas', imagenIcono: '/personalizar/infantil.png', frasePorDefecto: '¡Feliz Cumpleaños ' },
-  { id: 'boda', label: 'Boda', subtitulo: 'Novios, elegancia y ceremonia', imagenIcono: '/personalizar/elegante.png', frasePorDefecto: '¡Felicidades en su Boda ' },
-  { id: 'promocion', label: 'Promoción', subtitulo: 'Graduación, logros y metas', imagenIcono: '/personalizar/futbol.png', frasePorDefecto: '¡Felicitaciones por tu Promoción ' },
-  { id: 'bautizo', label: 'Bautizo', subtitulo: 'Dulzura, angelitos y familia', imagenIcono: '/torta.png', frasePorDefecto: '¡Bendiciones en tu Bautizo ' },
-  { id: 'aniversario', label: 'Aniversario', subtitulo: 'Parejas y fechas especiales', imagenIcono: '/personalizar/elegante.png', frasePorDefecto: '¡Feliz Aniversario ' },
-  { id: 'baby_shower', label: 'Baby Shower', subtitulo: 'Bienvenida al bebé en camino', imagenIcono: '/personalizar/infantil.png', frasePorDefecto: '¡Bienvenido bebé ' }
-]
+// === [OPCIONES DE PERSONALIZACIÓN Y TARIFAS CARGADAS DESDE API] ===
+const opcionesTematicas = ref([])
+const opcionesForma = ref([])
+const opcionesPisos = ref([])
+const opcionesTamano = ref([])
+const opcionesDecoracion = ref([])
+const opcionesRelleno = ref([])
+const chipsSugerenciasApi = ref([])
+const precioServidor = ref(0)
 
 const tematicaSeleccionada = ref('cumpleanos')
 const tematicaActualObj = computed(() => {
-  return opcionesTematicas.find(t => t.id === tematicaSeleccionada.value) || opcionesTematicas[0]
+  return (
+    opcionesTematicas.value.find((t) => t.id === tematicaSeleccionada.value) ||
+    opcionesTematicas.value[0] || {
+      id: 'cumpleanos',
+      label: 'Cumpleaños',
+      subtitulo: '',
+      imagenIcono: '/personalizar/infantil.png',
+      frasePorDefecto: '¡Feliz Cumpleaños '
+    }
+  )
 })
 
 const tituloFotoPaso2 = computed(() => {
-  if (tematicaSeleccionada.value === 'cumpleanos') return 'Sube una foto de tu personaje o tema que quieras en tu torta'
-  if (tematicaSeleccionada.value === 'boda') return 'Sube una foto de referencia de estilo de boda o pareja'
-  if (tematicaSeleccionada.value === 'promocion') return 'Sube una foto de referencia de estilo de promoción o graduación'
-  if (tematicaSeleccionada.value === 'bautizo') return 'Sube una foto de referencia para el bautizo'
-  if (tematicaSeleccionada.value === 'aniversario') return 'Sube una foto de referencia para el aniversario'
+  if (tematicaSeleccionada.value === 'cumpleanos') {
+    return 'Sube una foto de tu personaje o tema que quieras en tu torta'
+  }
+  if (tematicaSeleccionada.value === 'boda') {
+    return 'Sube una foto de referencia de estilo de boda o pareja'
+  }
+  if (tematicaSeleccionada.value === 'promocion') {
+    return 'Sube una foto de referencia de estilo de promoción o graduación'
+  }
+  if (tematicaSeleccionada.value === 'bautizo') {
+    return 'Sube una foto de referencia para el bautizo'
+  }
+  if (tematicaSeleccionada.value === 'aniversario') {
+    return 'Sube una foto de referencia para el aniversario'
+  }
   return 'Sube una foto de referencia para el Baby Shower'
 })
 
@@ -161,38 +206,11 @@ const promptExtraido = ref('')
 const promptListo = ref(false)
 const editandoPrompt = ref(false)
 
-// === [DETALLES ADICIONALES Y SUGERENCIAS DINÁMICAS] ===
+// === [DETALLES ADICIONALES Y SUGERENCIAS] ===
 const especificacionExtra = ref('')
 const chipsSeleccionados = ref([])
 
-const chipsDinamicos = computed(() => {
-  const texto = `${promptExtraido.value} ${tematicaActualObj.value.label}`.toLowerCase()
-  if (texto.includes('paw patrol') || texto.includes('patrulla canina') || texto.includes('puppy') || texto.includes('dog')) {
-    return ['Carritos de rescate', 'Huellas y huesos', 'Rojo, azul y amarillo', 'Insignias de cachorros']
-  }
-  if (texto.includes('spider') || texto.includes('hero') || texto.includes('super')) {
-    return ['Telarañas y estrellas', 'Rojo y azul intenso', 'Emblemas heroicos', 'Toppers llamativos']
-  }
-  if (texto.includes('princess') || texto.includes('princesa') || texto.includes('unicorn') || texto.includes('castle')) {
-    return ['Corona y estrellas', 'Tonos pastel y lilas', 'Perlas delicadas', 'Detalles de fantasía']
-  }
-  if (tematicaSeleccionada.value === 'boda') {
-    return ['Pareja o novios al centro', 'Flores blancas y dorados', 'Perlas y encaje fino', 'Estilo romántico']
-  }
-  if (tematicaSeleccionada.value === 'promocion') {
-    return ['Birrete y diploma', 'Dorado y negro elegante', 'Estrellas de logro', 'Detalle festivo']
-  }
-  if (tematicaSeleccionada.value === 'bautizo') {
-    return ['Angelito o paloma', 'Celeste o rosado suave', 'Perlas y crucecitas', 'Acabado tierno']
-  }
-  if (tematicaSeleccionada.value === 'aniversario') {
-    return ['Corazones y flores', 'Dorado y rojo suave', 'Velas elegantes', 'Estilo romántico']
-  }
-  if (tematicaSeleccionada.value === 'baby_shower') {
-    return ['Osito o zapatitos de bebé', 'Celeste o rosado pastel', 'Estrellas y nubes', 'Acabado tierno']
-  }
-  return ['Colores del personaje', 'Detalles decorativos', 'Toppers temáticos', 'Acabado limpio']
-})
+const chipsDinamicos = computed(() => chipsSugerenciasApi.value)
 
 const toggleChipAdicional = (chip) => {
   const idx = chipsSeleccionados.value.indexOf(chip)
@@ -211,61 +229,116 @@ const detalleCombinadoCliente = computed(() => {
 })
 
 // === [FORMA, PISOS, DECORACIÓN Y RELLENO] ===
-const opcionesForma = [
-  { label: 'Redonda', valor: 'Redonda', radioPreview: '24px' },
-  { label: 'Cuadrada', valor: 'Cuadrada', radioPreview: '8px' },
-  { label: 'Corazón', valor: 'Corazón', radioPreview: '32px' },
-  { label: 'Rectangular', valor: 'Rectangular', radioPreview: '10px' }
-]
-const opcionesPisos = [
-  { label: '1 piso', valor: '1 piso', extraPrecio: 0, promptDesc: 'single tier cake' },
-  { label: '2 pisos', valor: '2 pisos', extraPrecio: 45, promptDesc: '2-tier stacked cake' },
-  { label: '3 pisos', valor: '3 pisos', extraPrecio: 95, promptDesc: '3-tier stacked cake' },
-  { label: '4 pisos', valor: '4 pisos', extraPrecio: 145, promptDesc: '4-tier grand stacked cake' }
-]
-const opcionesTamano = [
-  { label: 'Mini', porciones: '4 - 6 porciones', valor: 'Mini', precio: 45.00 },
-  { label: 'Mediana', porciones: '8 - 12 porciones', valor: 'Mediana', precio: 85.00 },
-  { label: 'Familiar', porciones: '16 - 20 porciones', valor: 'Familiar', precio: 120.00 }
-]
-const opcionesDecoracion = [
-  { label: 'Chocolate', valor: 'Chocolate' },
-  { label: 'Vainilla', valor: 'Vainilla' },
-  { label: 'Red Velvet', valor: 'Red Velvet' },
-  { label: 'Lúcuma', valor: 'Lúcuma' },
-  { label: 'Tres Leches', valor: 'Tres Leches' },
-  { label: 'Otro (escribir)...', valor: 'Otro' }
-]
-const opcionesRelleno = [
-  { label: 'Manjar', valor: 'Manjar' },
-  { label: 'Fresa', valor: 'Fresa' },
-  { label: 'Ganache', valor: 'Ganache' },
-  { label: 'Oreo', valor: 'Oreo' },
-  { label: 'Crema Pastelera', valor: 'Crema Pastelera' },
-  { label: 'Otro (escribir)...', valor: 'Otro' }
-]
+const configuracion = reactive({
+  forma: 'Redonda',
+  pisos: '1 piso',
+  tamano: 'Mediana',
+  decoracion: 'Chocolate',
+  relleno: 'Manjar'
+})
 
-const configuracion = reactive({ forma: 'Redonda', pisos: '1 piso', tamano: 'Mediana', decoracion: 'Chocolate', relleno: 'Manjar' })
 const decoracionPersonalizada = ref('')
 const rellenoPersonalizado = ref('')
 
-const formaActualObj = computed(() => opcionesForma.find(f => f.valor === configuracion.forma) || opcionesForma[0])
-const pisosActualObj = computed(() => opcionesPisos.find(p => p.valor === configuracion.pisos) || opcionesPisos[0])
-const tamanoActualObj = computed(() => opcionesTamano.find(t => t.valor === configuracion.tamano) || opcionesTamano[1])
+const formaActualObj = computed(
+  () =>
+    opcionesForma.value.find((f) => f.valor === configuracion.forma) ||
+    opcionesForma.value[0] || { label: configuracion.forma, valor: configuracion.forma, radioPreview: '24px' }
+)
+
+const pisosActualObj = computed(
+  () =>
+    opcionesPisos.value.find((p) => p.valor === configuracion.pisos) ||
+    opcionesPisos.value[0] || { label: configuracion.pisos, valor: configuracion.pisos, extraPrecio: 0 }
+)
+
+const tamanoActualObj = computed(
+  () =>
+    opcionesTamano.value.find((t) => t.valor === configuracion.tamano) ||
+    opcionesTamano.value[0] || { label: configuracion.tamano, porciones: '', valor: configuracion.tamano, precio: 0 }
+)
 
 const decoracionFinal = computed(() => {
-  if (configuracion.decoracion === 'Otro') return decoracionPersonalizada.value.trim() || 'Decoración especial'
+  if (configuracion.decoracion === 'Otro') {
+    return decoracionPersonalizada.value.trim() || 'Decoración especial'
+  }
   return configuracion.decoracion
 })
+
 const rellenoFinal = computed(() => {
-  if (configuracion.relleno === 'Otro') return rellenoPersonalizado.value.trim() || 'Relleno especial'
+  if (configuracion.relleno === 'Otro') {
+    return rellenoPersonalizado.value.trim() || 'Relleno especial'
+  }
   return configuracion.relleno
 })
-const precioCalculado = computed(() => {
-  return Number((tamanoActualObj.value.precio + pisosActualObj.value.extraPrecio).toFixed(2))
-})
 
-// === [EDAD, DEDICATORIA, SIN DEDICATORIA / OTRA OCASIÓN, FECHA ENTREGA Y NOMBRE] ===
+const actualizarPrecioDesdeBackend = async () => {
+  try {
+    const res = await api.post('/cakes/quote', {
+      pisos: configuracion.pisos,
+      tamano: configuracion.tamano,
+      tematica: tematicaSeleccionada.value,
+      guide_prompt: promptExtraido.value
+    })
+    const data = res.data?.data ?? res.data
+    if (typeof data?.precio === 'number') {
+      precioServidor.value = data.precio
+    }
+    if (Array.isArray(data?.sugerencias)) {
+      chipsSugerenciasApi.value = data.sugerencias
+    }
+  } catch {
+    // Mantiene el último valor recibido del servidor si falla la cotización
+  }
+}
+
+const precioCalculado = computed(() => Number(precioServidor.value || 0))
+
+watch(
+  [() => configuracion.pisos, () => configuracion.tamano, tematicaSeleccionada, promptExtraido],
+  () => {
+    actualizarPrecioDesdeBackend()
+  }
+)
+
+const cargarOpcionesPersonalizacion = async () => {
+  try {
+    const res = await api.get('/customization-options')
+    const data = res.data?.data ?? res.data ?? {}
+    opcionesTematicas.value = Array.isArray(data.tematicas) ? data.tematicas : []
+    opcionesForma.value = Array.isArray(data.formas) ? data.formas : []
+    opcionesPisos.value = Array.isArray(data.pisos) ? data.pisos : []
+    opcionesTamano.value = Array.isArray(data.tamanos) ? data.tamanos : []
+    opcionesDecoracion.value = Array.isArray(data.decoraciones) ? data.decoraciones : []
+    opcionesRelleno.value = Array.isArray(data.rellenos) ? data.rellenos : []
+    chipsSugerenciasApi.value = Array.isArray(data.sugerencias) ? data.sugerencias : []
+
+    if (opcionesTematicas.value.length > 0 && !opcionesTematicas.value.some((t) => t.id === tematicaSeleccionada.value)) {
+      tematicaSeleccionada.value = opcionesTematicas.value[0].id
+    }
+    if (opcionesForma.value.length > 0 && !opcionesForma.value.some((f) => f.valor === configuracion.forma)) {
+      configuracion.forma = opcionesForma.value[0].valor
+    }
+    if (opcionesPisos.value.length > 0 && !opcionesPisos.value.some((p) => p.valor === configuracion.pisos)) {
+      configuracion.pisos = opcionesPisos.value[0].valor
+    }
+    if (opcionesTamano.value.length > 0 && !opcionesTamano.value.some((t) => t.valor === configuracion.tamano)) {
+      configuracion.tamano = opcionesTamano.value[0].valor
+    }
+    if (opcionesDecoracion.value.length > 0 && !opcionesDecoracion.value.some((d) => d.valor === configuracion.decoracion)) {
+      configuracion.decoracion = opcionesDecoracion.value[0].valor
+    }
+    if (opcionesRelleno.value.length > 0 && !opcionesRelleno.value.some((r) => r.valor === configuracion.relleno)) {
+      configuracion.relleno = opcionesRelleno.value[0].valor
+    }
+
+    await actualizarPrecioDesdeBackend()
+  } catch (err) {
+    console.error('Error al cargar opciones de personalización:', err)
+  }
+}
+
+// === [EDAD, DEDICATORIA, FECHA ENTREGA Y NOMBRE] ===
 const edadCliente = ref('')
 const saludoPredeterminado = ref('¡Feliz Cumpleaños ')
 const nombreHomenajeado = ref('')
@@ -276,7 +349,7 @@ const nombreCreador = ref('')
 watch(
   tematicaSeleccionada,
   () => {
-    if (!sinDedicatoria.value) {
+    if (!sinDedicatoria.value && tematicaActualObj.value?.frasePorDefecto !== undefined) {
       saludoPredeterminado.value = tematicaActualObj.value.frasePorDefecto
     }
   },
@@ -287,14 +360,16 @@ const usarOtraOcasionLibre = () => {
   sinDedicatoria.value = false
   saludoPredeterminado.value = ''
 }
+
 const activarSinDedicatoria = () => {
   sinDedicatoria.value = true
   saludoPredeterminado.value = ''
   nombreHomenajeado.value = ''
 }
+
 const restaurarSaludoOcasion = () => {
   sinDedicatoria.value = false
-  saludoPredeterminado.value = tematicaActualObj.value.frasePorDefecto
+  saludoPredeterminado.value = tematicaActualObj.value.frasePorDefecto || ''
 }
 
 const dedicatoriaCompleta = computed(() => {
@@ -306,7 +381,7 @@ const dedicatoriaCompleta = computed(() => {
   return `${saludo} ${nombre}!`.replace(/!+$/, '!')
 })
 
-// === [GENERACIÓN CON IA, RESUMEN SOLO AL GENERAR Y HISTORIAL REAL DESDE BD] ===
+// === [GENERACIÓN CON IA, RESUMEN TRAS GENERAR E HISTORIAL DESDE BD] ===
 const cargandoIA = ref(false)
 const disenoGenerado = ref(false)
 const imagenGeneradaUrl = ref('')
@@ -321,7 +396,9 @@ const errorHistorial = ref('')
 
 const resolverImagenProducto = (ruta) => {
   if (!ruta) return '/images/torta_fresa.jpg'
-  if (ruta.startsWith('http://') || ruta.startsWith('https://') || ruta.startsWith('data:')) return ruta
+  if (ruta.startsWith('http://') || ruta.startsWith('https://') || ruta.startsWith('data:')) {
+    return ruta
+  }
   const limpia = ruta.replace(/^\/+/, '')
   return limpia.startsWith('storage/') ? `/${limpia}` : `/${limpia}`
 }
@@ -341,7 +418,7 @@ const mapearTortaHistorial = (item, idx = 0) => {
     especificaciones: item.especificaciones || '',
     guide_prompt: item.guide_prompt || item.prompt || '',
     dedicatoria: item.dedicatoria || '',
-    precio: Number(item.precio ?? item.price ?? 85),
+    precio: Number(item.precio ?? item.price ?? 0),
     reutilizaciones: Number(item.reutilizaciones ?? item.reutilizaciones_count ?? 0),
     es_top_premio: Boolean(item.es_top_premio ?? item.premio_otorgado ?? false),
     premio_texto: item.premio_texto || '',
@@ -353,10 +430,11 @@ const cargarHistorialUsuarios = async () => {
   cargandoHistorial.value = true
   errorHistorial.value = ''
   const endpoints = ['/cakes/history', '/cakes/community', '/cakes']
+
   for (const ep of endpoints) {
     try {
       const res = await api.get(ep)
-      const lista = Array.isArray(res.data) ? res.data : (res.data?.data || res.data?.cakes || [])
+      const lista = Array.isArray(res.data) ? res.data : res.data?.data || res.data?.cakes || []
       if (Array.isArray(lista)) {
         historialTortasUsuarios.value = lista.map((item, idx) => mapearTortaHistorial(item, idx))
         cargandoHistorial.value = false
@@ -366,13 +444,15 @@ const cargarHistorialUsuarios = async () => {
       // Intenta el siguiente endpoint disponible
     }
   }
+
   historialTortasUsuarios.value = []
   errorHistorial.value = 'No se pudo consultar el historial de tortas desde el servidor.'
   cargandoHistorial.value = false
 }
 
-onMounted(() => {
-  cargarHistorialUsuarios()
+onMounted(async () => {
+  await cargarOpcionesPersonalizacion()
+  await cargarHistorialUsuarios()
 })
 
 const registrarReutilizacionEnServidor = async (tortaItem) => {
@@ -389,23 +469,24 @@ const registrarReutilizacionEnServidor = async (tortaItem) => {
 const seleccionarTortaHistorial = async (tortaItem) => {
   await registrarReutilizacionEnServidor(tortaItem)
 
-  if (opcionesForma.some(f => f.valor === tortaItem.forma)) {
+  if (opcionesForma.value.some((f) => f.valor === tortaItem.forma)) {
     configuracion.forma = tortaItem.forma
   }
-  const etiquetaPisos = `${normalizarPisos(tortaItem.pisos)} ${normalizarPisos(tortaItem.pisos) === 1 ? 'piso' : 'pisos'}`
-  if (opcionesPisos.some(p => p.valor === etiquetaPisos)) {
+  const numPisos = normalizarPisos(tortaItem.pisos)
+  const etiquetaPisos = `${numPisos} ${numPisos === 1 ? 'piso' : 'pisos'}`
+  if (opcionesPisos.value.some((p) => p.valor === etiquetaPisos)) {
     configuracion.pisos = etiquetaPisos
   }
-  if (opcionesTamano.some(t => t.valor === tortaItem.tamano)) {
+  if (opcionesTamano.value.some((t) => t.valor === tortaItem.tamano)) {
     configuracion.tamano = tortaItem.tamano
   }
-  if (opcionesDecoracion.some(d => d.valor === tortaItem.sabor)) {
+  if (opcionesDecoracion.value.some((d) => d.valor === tortaItem.sabor)) {
     configuracion.decoracion = tortaItem.sabor
   } else if (tortaItem.sabor) {
     configuracion.decoracion = 'Otro'
     decoracionPersonalizada.value = tortaItem.sabor
   }
-  if (opcionesRelleno.some(r => r.valor === tortaItem.relleno)) {
+  if (opcionesRelleno.value.some((r) => r.valor === tortaItem.relleno)) {
     configuracion.relleno = tortaItem.relleno
   } else if (tortaItem.relleno) {
     configuracion.relleno = 'Otro'
@@ -430,9 +511,9 @@ const agregarDirectoDesdeHistorial = async (tortaItem) => {
   await registrarReutilizacionEnServidor(tortaItem)
 
   const item = {
-    id: 'torta-hist-' + Date.now(),
+    id: `torta-hist-${Date.now()}`,
     nombre: `${tortaItem.titulo} · ${tortaItem.sabor} / ${tortaItem.relleno} (De: ${tortaItem.usuario})`,
-    precio: Number(tortaItem.precio || 85),
+    precio: Number(tortaItem.precio || 0),
     cantidad: 1,
     imagen: tortaItem.imagen,
     esPersonalizada: true,
@@ -474,14 +555,10 @@ const extraerPromptDeFoto = async (file) => {
     const res = await api.post('/cakes/extract-guide-prompt', formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
     })
+
     const extraido = (res.data?.guide_prompt || '').trim()
-    if (extraido) {
-      promptExtraido.value = extraido
-      promptListo.value = true
-    } else {
-      promptExtraido.value = `Estilo visual de ${file.name} adaptado a ${tematicaActualObj.value.label}`
-      promptListo.value = true
-    }
+    promptExtraido.value = extraido || `Estilo visual de ${file.name} adaptado a ${tematicaActualObj.value.label}`
+    promptListo.value = true
   } catch (error) {
     console.error('Error al extraer prompt:', error)
     promptExtraido.value = `Referencia visual (${file.name}) para ${tematicaActualObj.value.label}`
@@ -514,6 +591,7 @@ const procesarArchivo = async (file) => {
     fotoReferenciaPreview.value = e.target?.result || ''
   }
   reader.readAsDataURL(file)
+
   await extraerPromptDeFoto(file)
 }
 
@@ -565,7 +643,7 @@ const irAPaso = (destino) => {
   pasoActual.value = destino
 }
 
-// === [GENERAR DISEÑO FINAL CON IA + GUARDAR Y ACTUALIZAR HISTORIAL AL INSTANTE] ===
+// === [GENERAR DISEÑO FINAL CON IA] ===
 const generarDisenoIA = async () => {
   mensajeError.value = ''
   if (extrayendoPrompt.value) {
@@ -609,11 +687,18 @@ const generarDisenoIA = async () => {
     const res = await api.post('/cakes/generate', formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
     })
+
     const url = res.data?.image_url
     if (!url) throw new Error('No se recibió una imagen generada.')
 
     imagenGeneradaUrl.value = url
     disenoGenerado.value = true
+
+    const precioFinal = Number(res.data?.cake?.precio ?? precioCalculado.value)
+    if (precioFinal > 0) {
+      precioServidor.value = precioFinal
+    }
+
     resumenGenerado.value = {
       ocasion: tematicaActualObj.value.label,
       forma: configuracion.forma,
@@ -626,7 +711,7 @@ const generarDisenoIA = async () => {
       dedicatoria: dedicatoriaCompleta.value,
       fechaEntrega: fechaEntrega.value,
       creador: nombreCreador.value.trim(),
-      precio: precioCalculado.value
+      precio: precioFinal
     }
 
     let tortaGuardada = res.data?.cake ? mapearTortaHistorial(res.data.cake) : null
@@ -643,7 +728,7 @@ const generarDisenoIA = async () => {
         especificaciones: detalleCombinadoCliente.value || null,
         guide_prompt: promptExtraido.value.trim() || null,
         dedicatoria: dedicatoriaCompleta.value || null,
-        precio: precioCalculado.value,
+        precio: precioFinal,
         image_url: url,
         compartida_comunidad: true
       })
@@ -651,13 +736,15 @@ const generarDisenoIA = async () => {
         tortaGuardada = mapearTortaHistorial(saveRes.data.data)
       }
     }
+
     if (tortaGuardada) {
       historialTortasUsuarios.value = [
         tortaGuardada,
-        ...historialTortasUsuarios.value.filter(t => t.id !== tortaGuardada.id)
+        ...historialTortasUsuarios.value.filter((t) => t.id !== tortaGuardada.id)
       ]
       errorHistorial.value = ''
     }
+
     window.scrollTo({ top: 0, behavior: 'smooth' })
   } catch (err) {
     mensajeError.value = err.response?.data?.message || err.message || 'No se pudo generar la torta.'
@@ -671,10 +758,12 @@ const confirmarAgregarCarrito = async () => {
   const creador = nombreCreador.value.trim() || nombreHomenajeado.value.trim() || 'Cliente'
   const titulo = `Torta ${tematicaActualObj.value.label} · ${configuracion.forma} · ${configuracion.pisos} (${configuracion.tamano})`
   const extraEntrega = fechaEntrega.value ? ` [Entrega: ${fechaEntrega.value}]` : ''
-  const textoFinal = dedicatoriaCompleta.value ? `${titulo} - "${dedicatoriaCompleta.value}"${extraEntrega}` : `${titulo}${extraEntrega}`
+  const textoFinal = dedicatoriaCompleta.value
+    ? `${titulo} - "${dedicatoriaCompleta.value}"${extraEntrega}`
+    : `${titulo}${extraEntrega}`
 
   const item = {
-    id: 'torta-ia-' + Date.now(),
+    id: `torta-ia-${Date.now()}`,
     nombre: `${textoFinal} (Para: ${creador})`,
     precio: precioCalculado.value,
     cantidad: 1,
@@ -682,11 +771,13 @@ const confirmarAgregarCarrito = async () => {
     esPersonalizada: true,
     tipo: 'personalizada'
   }
+
   if (cartStore.addToCart) {
     cartStore.addToCart(item)
   } else if (cartStore.items) {
     cartStore.items.push(item)
   }
+
   mostrarModalAdvertencia.value = false
   router.push('/carrito')
 }
@@ -694,19 +785,21 @@ const confirmarAgregarCarrito = async () => {
 const reiniciarTodo = () => {
   detenerAudioBiscochito()
   pasoActual.value = 1
-  tematicaSeleccionada.value = 'cumpleanos'
+  if (opcionesTematicas.value.length > 0) {
+    tematicaSeleccionada.value = opcionesTematicas.value[0].id
+  }
   quitarFoto()
   especificacionExtra.value = ''
-  configuracion.forma = 'Redonda'
-  configuracion.pisos = '1 piso'
-  configuracion.tamano = 'Mediana'
-  configuracion.decoracion = 'Chocolate'
-  configuracion.relleno = 'Manjar'
+  if (opcionesForma.value.length > 0) configuracion.forma = opcionesForma.value[0].valor
+  if (opcionesPisos.value.length > 0) configuracion.pisos = opcionesPisos.value[0].valor
+  if (opcionesTamano.value.length > 0) configuracion.tamano = opcionesTamano.value[0].valor
+  if (opcionesDecoracion.value.length > 0) configuracion.decoracion = opcionesDecoracion.value[0].valor
+  if (opcionesRelleno.value.length > 0) configuracion.relleno = opcionesRelleno.value[0].valor
   decoracionPersonalizada.value = ''
   rellenoPersonalizado.value = ''
   edadCliente.value = ''
   sinDedicatoria.value = false
-  saludoPredeterminado.value = '¡Feliz Cumpleaños '
+  saludoPredeterminado.value = tematicaActualObj.value?.frasePorDefecto || ''
   nombreHomenajeado.value = ''
   fechaEntrega.value = ''
   nombreCreador.value = ''
@@ -714,6 +807,7 @@ const reiniciarTodo = () => {
   disenoGenerado.value = false
   resumenGenerado.value = null
   mensajeError.value = ''
+  actualizarPrecioDesdeBackend()
 }
 </script>
 
@@ -759,7 +853,7 @@ const reiniciarTodo = () => {
       </div>
 
       <div class="row g-4 align-items-start">
-        <!-- IZQUIERDA: VISTA PREVIA + RESUMEN SOLO TRAS GENERAR + PRECIO -->
+        <!-- IZQUIERDA: VISTA PREVIA + RESUMEN TRAS GENERAR + PRECIO -->
         <div class="col-12 col-lg-5 lg-sticky-preview">
           <div
             class="card border-0 shadow-sm p-3 p-md-4 rounded-4 bg-white drop-zone-card"
@@ -1014,7 +1108,7 @@ const reiniciarTodo = () => {
                   class="form-control form-control-sm rounded-3 mb-3"
                   placeholder="Ej. Con más estrellas, estilo alegre, colores vivos..."
                 >
-                <div class="bg-crema-suave p-3 rounded-3 border">
+                <div v-if="chipsDinamicos.length > 0" class="bg-crema-suave p-3 rounded-3 border">
                   <div class="fw-bold text-marron style-micro mb-2">
                     Sugerencias relacionadas a tu tema / prompt extraído:
                   </div>
@@ -1049,6 +1143,7 @@ const reiniciarTodo = () => {
                     </div>
                   </div>
                 </div>
+
                 <div class="mb-3">
                   <label class="fw-bold text-marron small d-block mb-1">Pisos y tamaño</label>
                   <div class="row g-2 mb-2">
@@ -1060,7 +1155,7 @@ const reiniciarTodo = () => {
                       >
                         <div class="fw-bold text-marron small">{{ p.label }}</div>
                         <div class="text-naranja style-micro fw-bold">
-                          {{ p.extraPrecio > 0 ? `+ S/ ${p.extraPrecio.toFixed(2)}` : 'Base' }}
+                          {{ Number(p.extraPrecio || 0) > 0 ? `+ S/ ${Number(p.extraPrecio).toFixed(2)}` : 'Base' }}
                         </div>
                       </div>
                     </div>
@@ -1074,11 +1169,12 @@ const reiniciarTodo = () => {
                       >
                         <div class="fw-bold text-marron small">{{ t.label }}</div>
                         <div class="text-muted style-micro">{{ t.porciones }}</div>
-                        <div class="text-naranja style-micro fw-bold">S/ {{ t.precio.toFixed(2) }}</div>
+                        <div class="text-naranja style-micro fw-bold">S/ {{ Number(t.precio || 0).toFixed(2) }}</div>
                       </div>
                     </div>
                   </div>
                 </div>
+
                 <div class="row g-2">
                   <div class="col-12 col-sm-6">
                     <label class="fw-bold text-marron small d-block mb-1">Decoración</label>
@@ -1124,6 +1220,7 @@ const reiniciarTodo = () => {
                     placeholder="Ej. 5 años, 18 años, 25 años..."
                   >
                 </div>
+
                 <div class="mb-3">
                   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
                     <label class="fw-bold text-marron small m-0">Dedicatoria y nombre</label>
@@ -1178,6 +1275,7 @@ const reiniciarTodo = () => {
                     Vista previa de dedicatoria: {{ dedicatoriaCompleta }}
                   </div>
                 </div>
+
                 <div class="row g-2">
                   <div class="col-12 col-sm-6">
                     <label class="fw-bold text-marron small d-block mb-1">Fecha de entrega o recojo (opcional)</label>
@@ -1210,6 +1308,7 @@ const reiniciarTodo = () => {
               >
                 ← Anterior
               </button>
+
               <button
                 v-if="pasoActual < totalPasos"
                 type="button"
@@ -1218,6 +1317,7 @@ const reiniciarTodo = () => {
               >
                 Siguiente →
               </button>
+
               <button
                 v-else
                 type="button"
@@ -1267,7 +1367,7 @@ const reiniciarTodo = () => {
       </div>
     </div>
 
-    <!-- MODAL HISTORIAL EXTERNO (CARGA DIFERIDA + DATOS REALES DESDE BD) -->
+    <!-- MODAL HISTORIAL EXTERNO -->
     <CakeHistoryModal
       v-if="mostrarModalHistorial"
       :items="historialTortasUsuarios"
