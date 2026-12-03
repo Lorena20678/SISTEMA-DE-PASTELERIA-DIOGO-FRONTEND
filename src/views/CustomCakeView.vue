@@ -6,6 +6,7 @@ import api from '../services/api'
 import { normalizarPisos } from '@/data/tortasComunidadData'
 
 const CakeHistoryModal = defineAsyncComponent(() => import('@/components/CakeHistoryModal.vue'))
+
 const router = useRouter()
 const cartStore = useCartStore()
 
@@ -24,20 +25,20 @@ const biscochitoData = [
   {
     paso: 2,
     gif: '/personalizar/conejito/biscochito-paso-2.gif',
-    titulo: '2. Foto de referencia y prompt extraído',
-    frase: '¡Sube aquí la foto de tu personaje o estilo favorito! Yo le echo un ojito, saco el prompt y te aviso cuando esté listo.',
+    titulo: '2. Foto de referencia (motivo principal en la torta)',
+    frase: '¡Sube aquí la foto de lo que quieres que vaya en tu torta! Yo saco el prompt principal para ponerlo como protagonista y te aviso cuando esté listo.',
   },
   {
     paso: 3,
     gif: '/personalizar/conejito/biscochito-paso-3.gif',
-    titulo: '3. Detalles del tema y adicionales',
-    frase: '¿Quieres darle un toque extra? Aquí puedes agregar más detalles o elegir cositas que combinen con tu tema, ¡sin miedo al éxito!',
+    titulo: '3. Detalles extra para añadir',
+    frase: '¿Quieres sumar algún detalle extra encima de tu torta? Solo presiona las opciones que quieras añadir a tu imagen, ¡sin escribir nada!',
   },
   {
     paso: 4,
     gif: '/personalizar/conejito/biscochito-paso-4.gif',
     titulo: '4. Forma, pisos, decoración y relleno',
-    frase: '¡Ahora sí viene lo sabroso! Aquí puedes elegir la forma, los pisos de tu torta, el tamaño, la decoración y el relleno.',
+    frase: '¡Ahora armamos la base de la torta! Aquí eliges la forma, los pisos, el tamaño (pequeña, mediana o grande), la decoración y el relleno.',
   },
   {
     paso: 5,
@@ -94,12 +95,10 @@ const hablarConSpeechFallback = (texto) => {
 const reproducirVozPaso = (pasoObj = biscochitoActual.value) => {
   if (!vozActivada.value || !pasoObj) return
   detenerAudioBiscochito()
-
   const rutaAudio = `/personalizar/audios/audio-paso-${pasoObj.paso}.mp3`
   const audio = new Audio(rutaAudio)
   audioActual = audio
   reproduciendoAudio.value = true
-
   audio.onended = () => {
     reproduciendoAudio.value = false
     audioActual = null
@@ -171,9 +170,9 @@ const opcionesPisos = ref([
   { label: '3 pisos', valor: '3 pisos', extraPrecio: 70 },
 ])
 const opcionesTamano = ref([
-  { label: 'Pequeña', porciones: '8-10 porciones', valor: 'Pequeña', precio: 45 },
-  { label: 'Mediana', porciones: '15-20 porciones', valor: 'Mediana', precio: 65 },
-  { label: 'Grande', porciones: '25-30 porciones', valor: 'Grande', precio: 90 },
+  { label: 'Torta pequeña', categoriaTamano: 'Pequeña', porciones: '8-10 porciones', valor: 'Pequeña', precio: 45 },
+  { label: 'Torta mediana', categoriaTamano: 'Mediana', porciones: '15-20 porciones', valor: 'Mediana', precio: 65 },
+  { label: 'Torta grande', categoriaTamano: 'Grande', porciones: '25-30 porciones', valor: 'Grande', precio: 90 },
 ])
 const opcionesDecoracion = ref([
   { label: 'Chocolate', valor: 'Chocolate' },
@@ -188,14 +187,16 @@ const opcionesRelleno = ref([
   { label: 'Otro', valor: 'Otro' },
 ])
 const chipsSugerenciasApi = ref([
-  'Velas temáticas',
-  'Topper personalizado',
-  'Bordes dorados',
-  'Flores comestibles',
+  'Esferas decorativas',
+  'Detalles con brillo o grageas',
+  'Bordes prolijos en los lados altos',
+  'Estrellas y detalles extra',
+  'Acabado limpio de pastelería',
 ])
-const precioServidor = ref(0)
 
+const precioServidor = ref(0)
 const tematicaSeleccionada = ref('cumpleanos')
+
 const tematicaActualObj = computed(() => {
   return (
     opcionesTematicas.value.find((t) => t.id === tematicaSeleccionada.value) ||
@@ -205,22 +206,12 @@ const tematicaActualObj = computed(() => {
 })
 
 const tituloFotoPaso2 = computed(() => {
-  if (tematicaSeleccionada.value === 'cumpleanos') {
-    return 'Sube una foto de tu personaje o tema que quieras en tu torta'
-  }
-  if (tematicaSeleccionada.value === 'boda') {
-    return 'Sube una foto de referencia de estilo de boda o pareja'
-  }
-  if (tematicaSeleccionada.value === 'promocion') {
-    return 'Sube una foto de referencia de estilo de promoción o graduación'
-  }
-  if (tematicaSeleccionada.value === 'bautizo') {
-    return 'Sube una foto de referencia para el bautizo'
-  }
-  if (tematicaSeleccionada.value === 'aniversario') {
-    return 'Sube una foto de referencia para el aniversario'
-  }
-  return 'Sube una foto de referencia para el Baby Shower'
+  if (tematicaSeleccionada.value === 'cumpleanos') return 'Sube la foto de lo que quieres que vaya en tu torta (motivo principal)'
+  if (tematicaSeleccionada.value === 'boda') return 'Sube la foto del motivo principal que quieres para tu torta de boda'
+  if (tematicaSeleccionada.value === 'promocion') return 'Sube la foto del motivo principal que quieres para tu torta de promoción'
+  if (tematicaSeleccionada.value === 'bautizo') return 'Sube la foto del motivo principal que quieres para tu torta de bautizo'
+  if (tematicaSeleccionada.value === 'aniversario') return 'Sube la foto del motivo principal que quieres para tu torta de aniversario'
+  return 'Sube la foto del motivo principal que quieres para tu torta de Baby Shower'
 })
 
 // === [ESTADO DE FOTO, CARGANDO Y PROMPT EXTRAÍDO EDITABLE] ===
@@ -236,8 +227,19 @@ const promptExtraido = ref('')
 const promptListo = ref(false)
 const editandoPrompt = ref(false)
 
-// === [DETALLES ADICIONALES Y SUGERENCIAS] ===
-const especificacionExtra = ref('')
+const resumirTextoCorto = (texto = '', maxLen = 160) => {
+  const limpio = String(texto || '')
+    .replace(/\*+/g, '')
+    .replace(/\b\d+\)\s*|\b\d+\.\s*/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (limpio.length <= maxLen) return limpio
+  const corte = limpio.slice(0, maxLen)
+  const ultimoEspacio = corte.lastIndexOf(' ')
+  return `${ultimoEspacio > 40 ? corte.slice(0, ultimoEspacio) : corte}...`
+}
+
+// === [DETALLES ADICIONALES: SOLO OPCIONES PRESIONABLES] ===
 const chipsSeleccionados = ref([])
 const chipsDinamicos = computed(() => chipsSugerenciasApi.value)
 
@@ -250,12 +252,7 @@ const toggleChipAdicional = (chip) => {
   }
 }
 
-const detalleCombinadoCliente = computed(() => {
-  const extra = especificacionExtra.value.trim()
-  const chips = chipsSeleccionados.value.join(', ')
-  if (extra && chips) return `${extra}, ${chips}`
-  return extra || chips
-})
+const detalleCombinadoCliente = computed(() => chipsSeleccionados.value.join(', '))
 
 // === [FORMA, PISOS, DECORACIÓN Y RELLENO] ===
 const configuracion = reactive({
@@ -269,19 +266,13 @@ const decoracionPersonalizada = ref('')
 const rellenoPersonalizado = ref('')
 
 const formaActualObj = computed(
-  () =>
-    opcionesForma.value.find((f) => f.valor === configuracion.forma) ||
-    opcionesForma.value[0] || { label: configuracion.forma, valor: configuracion.forma, radioPreview: '24px' }
+  () => opcionesForma.value.find((f) => f.valor === configuracion.forma) || opcionesForma.value[0] || { label: configuracion.forma, valor: configuracion.forma, radioPreview: '24px' }
 )
 const pisosActualObj = computed(
-  () =>
-    opcionesPisos.value.find((p) => p.valor === configuracion.pisos) ||
-    opcionesPisos.value[0] || { label: configuracion.pisos, valor: configuracion.pisos, extraPrecio: 0 }
+  () => opcionesPisos.value.find((p) => p.valor === configuracion.pisos) || opcionesPisos.value[0] || { label: configuracion.pisos, valor: configuracion.pisos, extraPrecio: 0 }
 )
 const tamanoActualObj = computed(
-  () =>
-    opcionesTamano.value.find((t) => t.valor === configuracion.tamano) ||
-    opcionesTamano.value[0] || { label: configuracion.tamano, porciones: '', valor: configuracion.tamano, precio: 65 }
+  () => opcionesTamano.value.find((t) => t.valor === configuracion.tamano) || opcionesTamano.value[0] || { label: configuracion.tamano, categoriaTamano: configuracion.tamano, porciones: '', valor: configuracion.tamano, precio: 65 }
 )
 
 const decoracionFinal = computed(() => {
@@ -311,7 +302,7 @@ const actualizarPrecioDesdeBackend = async () => {
       pisos: configuracion.pisos,
       tamano: configuracion.tamano,
       tematica: tematicaSeleccionada.value,
-      guide_prompt: promptExtraido.value,
+      guide_prompt: resumirTextoCorto(promptExtraido.value, 220),
     })
     const data = res.data?.data ?? res.data
     if (typeof data?.precio === 'number') {
@@ -319,6 +310,7 @@ const actualizarPrecioDesdeBackend = async () => {
     }
     if (Array.isArray(data?.sugerencias) && data.sugerencias.length > 0) {
       chipsSugerenciasApi.value = data.sugerencias
+      chipsSeleccionados.value = chipsSeleccionados.value.filter((c) => data.sugerencias.includes(c))
     }
   } catch {
     // Mantiene el cálculo estimado local si /cakes/quote aún no está disponible
@@ -334,6 +326,12 @@ watch(
   }
 )
 
+watch(editandoPrompt, (estaEditando) => {
+  if (!estaEditando && promptExtraido.value.trim()) {
+    actualizarPrecioDesdeBackend()
+  }
+})
+
 const normalizarCategoria = (cat = '') =>
   String(cat)
     .toLowerCase()
@@ -341,11 +339,17 @@ const normalizarCategoria = (cat = '') =>
     .replace(/[\u0300-\u036f]/g, '')
     .trim()
 
+const inferirCategoriaTamano = (texto = '') => {
+  const norm = normalizarCategoria(texto)
+  if (norm.includes('pequen') || norm.includes('mini')) return 'Pequeña'
+  if (norm.includes('grand') || norm.includes('familiar')) return 'Grande'
+  return 'Mediana'
+}
+
 const cargarOpcionesPersonalizacion = async () => {
   try {
     const res = await api.get('/customization-options')
     const raw = res.data?.data ?? res.data
-
     if (Array.isArray(raw)) {
       const tematicasApi = raw
         .filter((item) => ['ocasion', 'ocasiones', 'tematica', 'tematicas'].includes(normalizarCategoria(item.category)))
@@ -386,12 +390,20 @@ const cargarOpcionesPersonalizacion = async () => {
 
       const tamanosApi = raw
         .filter((item) => ['tamano', 'tamanos', 'tamaño', 'tamaños'].includes(normalizarCategoria(item.category)))
-        .map((item) => ({
-          label: item.name ?? item.label,
-          porciones: item.porciones ?? '',
-          valor: item.name ?? item.valor,
-          precio: Number(item.extra_price ?? item.precio ?? 0),
-        }))
+        .map((item) => {
+          const rawLabel = item.name ?? item.label ?? 'Mediana'
+          const catTamano = inferirCategoriaTamano(rawLabel)
+          const labelConPrefijo = /^torta\s+/i.test(rawLabel)
+            ? rawLabel
+            : `Torta ${rawLabel.charAt(0).toLowerCase()}${rawLabel.slice(1)}`
+          return {
+            label: labelConPrefijo,
+            categoriaTamano: catTamano,
+            porciones: item.porciones ?? '',
+            valor: item.valor ?? rawLabel,
+            precio: Number(item.extra_price ?? item.precio ?? 0),
+          }
+        })
       if (tamanosApi.length > 0) opcionesTamano.value = tamanosApi
 
       const decoracionesApi = raw
@@ -400,7 +412,12 @@ const cargarOpcionesPersonalizacion = async () => {
           label: item.name ?? item.label,
           valor: item.name ?? item.valor,
         }))
-      if (decoracionesApi.length > 0) opcionesDecoracion.value = decoracionesApi
+      if (decoracionesApi.length > 0) {
+        const tieneOtro = decoracionesApi.some((d) => normalizarCategoria(d.valor) === 'otro')
+        opcionesDecoracion.value = tieneOtro
+          ? decoracionesApi
+          : [...decoracionesApi, { label: 'Otro', valor: 'Otro' }]
+      }
 
       const rellenosApi = raw
         .filter((item) => ['relleno', 'rellenos'].includes(normalizarCategoria(item.category)))
@@ -408,17 +425,49 @@ const cargarOpcionesPersonalizacion = async () => {
           label: item.name ?? item.label,
           valor: item.name ?? item.valor,
         }))
-      if (rellenosApi.length > 0) opcionesRelleno.value = rellenosApi
+      if (rellenosApi.length > 0) {
+        const tieneOtro = rellenosApi.some((r) => normalizarCategoria(r.valor) === 'otro')
+        opcionesRelleno.value = tieneOtro
+          ? rellenosApi
+          : [...rellenosApi, { label: 'Otro', valor: 'Otro' }]
+      }
     } else {
       const data = raw ?? {}
       opcionesTematicas.value =
         Array.isArray(data.tematicas) && data.tematicas.length > 0 ? data.tematicas : [...ocasionesPorDefecto]
       if (Array.isArray(data.formas) && data.formas.length > 0) opcionesForma.value = data.formas
       if (Array.isArray(data.pisos) && data.pisos.length > 0) opcionesPisos.value = data.pisos
-      if (Array.isArray(data.tamanos) && data.tamanos.length > 0) opcionesTamano.value = data.tamanos
-      if (Array.isArray(data.decoraciones) && data.decoraciones.length > 0) opcionesDecoracion.value = data.decoraciones
-      if (Array.isArray(data.rellenos) && data.rellenos.length > 0) opcionesRelleno.value = data.rellenos
-      if (Array.isArray(data.sugerencias) && data.sugerencias.length > 0) chipsSugerenciasApi.value = data.sugerencias
+      if (Array.isArray(data.tamanos) && data.tamanos.length > 0) {
+        opcionesTamano.value = data.tamanos.map((t) => {
+          const rawLabel = t.name ?? t.label ?? t.valor ?? 'Mediana'
+          const catTamano = t.categoriaTamano ?? inferirCategoriaTamano(rawLabel)
+          const labelConPrefijo = /^torta\s+/i.test(rawLabel)
+            ? rawLabel
+            : `Torta ${rawLabel.charAt(0).toLowerCase()}${rawLabel.slice(1)}`
+          return {
+            ...t,
+            label: labelConPrefijo,
+            categoriaTamano: catTamano,
+            valor: t.valor ?? rawLabel,
+            precio: Number(t.extra_price ?? t.precio ?? 0),
+          }
+        })
+      }
+      if (Array.isArray(data.decoraciones) && data.decoraciones.length > 0) {
+        const tieneOtro = data.decoraciones.some((d) => normalizarCategoria(d.valor) === 'otro')
+        opcionesDecoracion.value = tieneOtro
+          ? data.decoraciones
+          : [...data.decoraciones, { label: 'Otro', valor: 'Otro' }]
+      }
+      if (Array.isArray(data.rellenos) && data.rellenos.length > 0) {
+        const tieneOtro = data.rellenos.some((r) => normalizarCategoria(r.valor) === 'otro')
+        opcionesRelleno.value = tieneOtro
+          ? data.rellenos
+          : [...data.rellenos, { label: 'Otro', valor: 'Otro' }]
+      }
+      if (Array.isArray(data.sugerencias) && data.sugerencias.length > 0) {
+        chipsSugerenciasApi.value = data.sugerencias
+      }
     }
 
     if (opcionesTematicas.value.length > 0 && !opcionesTematicas.value.some((t) => t.id === tematicaSeleccionada.value)) {
@@ -597,11 +646,14 @@ const seleccionarTortaHistorial = async (tortaItem) => {
     rellenoPersonalizado.value = tortaItem.relleno
   }
   if (tortaItem.guide_prompt) {
-    promptExtraido.value = tortaItem.guide_prompt
+    promptExtraido.value = resumirTextoCorto(tortaItem.guide_prompt, 220)
     promptListo.value = true
   }
-  if (!especificacionExtra.value.trim()) {
-    especificacionExtra.value = `Basada en diseño de ${tortaItem.usuario}`
+  if (tortaItem.especificaciones) {
+    chipsSeleccionados.value = tortaItem.especificaciones
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
   }
   imagenGeneradaUrl.value = tortaItem.imagen
   disenoGenerado.value = false
@@ -646,21 +698,19 @@ const extraerPromptDeFoto = async (file) => {
   promptExtraido.value = ''
   mensajeError.value = ''
   chipsSeleccionados.value = []
-
   try {
     const formData = new FormData()
     formData.append('foto_guia_tematica', file)
     formData.append('contexto', tematicaActualObj.value.label)
-
     const res = await api.post('/cakes/extract-guide-prompt', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     })
-    const extraido = (res.data?.guide_prompt || '').trim()
-    promptExtraido.value = extraido || `Estilo visual de ${file.name} adaptado a ${tematicaActualObj.value.label}`
+    const extraido = resumirTextoCorto(res.data?.guide_prompt || '', 220)
+    promptExtraido.value = extraido || `Motivo principal de ${file.name} para ${tematicaActualObj.value.label}`
     promptListo.value = true
   } catch (error) {
     console.error('Error al extraer prompt:', error)
-    promptExtraido.value = `Referencia visual (${file.name}) para ${tematicaActualObj.value.label}`
+    promptExtraido.value = `Motivo principal (${file.name}) para ${tematicaActualObj.value.label}`
     promptListo.value = true
   } finally {
     extrayendoPrompt.value = false
@@ -677,20 +727,17 @@ const procesarArchivo = async (file) => {
     mensajeError.value = 'La imagen no debe superar los 5 MB.'
     return
   }
-
   mensajeError.value = ''
   fotoReferenciaFile.value = file
   fotoReferenciaNombre.value = file.name
   imagenGeneradaUrl.value = ''
   disenoGenerado.value = false
   resumenGenerado.value = null
-
   const reader = new FileReader()
   reader.onload = (e) => {
     fotoReferenciaPreview.value = e.target?.result || ''
   }
   reader.readAsDataURL(file)
-
   await extraerPromptDeFoto(file)
 }
 
@@ -749,13 +796,18 @@ const generarDisenoIA = async () => {
     mensajeError.value = 'Espera a que termine de extraerse el prompt de tu foto.'
     return
   }
-
   cargandoIA.value = true
   try {
+    const motivoLimpio = resumirTextoCorto(promptExtraido.value, 220)
     const partesTema = [
       `Ocasion: ${tematicaActualObj.value.label}`,
-      promptExtraido.value.trim() ? `Prompt extraido de foto: ${promptExtraido.value.trim()}` : '',
-      detalleCombinadoCliente.value ? `Adicionales del cliente: ${detalleCombinadoCliente.value}` : '',
+      `Forma: ${configuracion.forma}`,
+      `Pisos: ${configuracion.pisos}`,
+      `Tamano de torta: ${tamanoActualObj.value.label} (${tamanoActualObj.value.categoriaTamano})`,
+      `Decoracion: ${decoracionFinal.value}`,
+      `Relleno: ${rellenoFinal.value}`,
+      motivoLimpio ? `Motivo principal de la foto: ${motivoLimpio}` : '',
+      detalleCombinadoCliente.value ? `Detalles extra añadidos: ${detalleCombinadoCliente.value}` : '',
       edadCliente.value.trim() ? `Edad o numero: ${edadCliente.value.trim()}` : '',
       fechaEntrega.value ? `Fecha de entrega o recojo: ${fechaEntrega.value}` : '',
     ].filter(Boolean)
@@ -776,21 +828,24 @@ const generarDisenoIA = async () => {
     if (fechaEntrega.value) {
       formData.append('fecha_entrega', fechaEntrega.value)
     }
-    if (promptExtraido.value.trim()) {
-      formData.append('guide_prompt', promptExtraido.value.trim())
+    if (motivoLimpio) {
+      formData.append('guide_prompt', motivoLimpio)
     }
     if (fotoReferenciaFile.value) {
       formData.append('foto_referencia', fotoReferenciaFile.value)
+      formData.append('foto_guia_tematica', fotoReferenciaFile.value)
     }
 
     const res = await api.post('/cakes/generate', formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     })
+
     const url = res.data?.image_url
     if (!url) throw new Error('No se recibió una imagen generada.')
 
     imagenGeneradaUrl.value = url
     disenoGenerado.value = true
+
     const precioFinal = Number(res.data?.cake?.precio ?? precioCalculado.value)
     if (precioFinal > 0) {
       precioServidor.value = precioFinal
@@ -800,9 +855,10 @@ const generarDisenoIA = async () => {
       ocasion: tematicaActualObj.value.label,
       forma: configuracion.forma,
       pisos: configuracion.pisos,
-      tamano: configuracion.tamano,
+      tamano: tamanoActualObj.value.label,
       decoracion: decoracionFinal.value,
       relleno: rellenoFinal.value,
+      motivoFoto: resumirTextoCorto(motivoLimpio, 160),
       adicionales: detalleCombinadoCliente.value,
       edad: edadCliente.value.trim(),
       dedicatoria: dedicatoriaCompleta.value,
@@ -823,7 +879,7 @@ const generarDisenoIA = async () => {
         sabor: decoracionFinal.value,
         relleno: rellenoFinal.value,
         especificaciones: detalleCombinadoCliente.value || null,
-        guide_prompt: promptExtraido.value.trim() || null,
+        guide_prompt: motivoLimpio || null,
         dedicatoria: dedicatoriaCompleta.value || null,
         precio: precioFinal,
         image_url: url,
@@ -853,7 +909,7 @@ const generarDisenoIA = async () => {
 
 const confirmarAgregarCarrito = async () => {
   const creador = nombreCreador.value.trim() || nombreHomenajeado.value.trim() || 'Cliente'
-  const titulo = `Torta ${tematicaActualObj.value.label} · ${configuracion.forma} · ${configuracion.pisos} (${configuracion.tamano})`
+  const titulo = `Torta ${tematicaActualObj.value.label} · ${configuracion.forma} · ${configuracion.pisos} (${tamanoActualObj.value.label})`
   const extraEntrega = fechaEntrega.value ? ` [Entrega: ${fechaEntrega.value}]` : ''
   const textoFinal = dedicatoriaCompleta.value
     ? `${titulo} - "${dedicatoriaCompleta.value}"${extraEntrega}`
@@ -885,7 +941,6 @@ const reiniciarTodo = () => {
     tematicaSeleccionada.value = opcionesTematicas.value[0].id
   }
   quitarFoto()
-  especificacionExtra.value = ''
   if (opcionesForma.value.length > 0) configuracion.forma = opcionesForma.value[0].valor
   if (opcionesPisos.value.length > 0) configuracion.pisos = opcionesPisos.value[0].valor
   if (opcionesTamano.value.length > 0) configuracion.tamano = opcionesTamano.value[0].valor
@@ -959,7 +1014,7 @@ const reiniciarTodo = () => {
           >
             <div class="d-flex justify-content-between align-items-center mb-2">
               <span class="badge bg-rosa-suave text-marron px-3 py-1 rounded-pill style-micro fw-bold">
-                {{ tematicaActualObj.label }} · {{ configuracion.pisos }}
+                {{ tematicaActualObj.label }} · {{ configuracion.pisos }} · {{ tamanoActualObj.label }}
               </span>
               <button
                 type="button"
@@ -983,11 +1038,28 @@ const reiniciarTodo = () => {
               >
               <div v-else class="text-center px-3 py-5 text-muted small">
                 <div class="fw-bold text-marron mb-1">Tu vista previa aparecerá aquí</div>
-                Sube una foto de referencia o genera el diseño final.
+                Sube la foto del motivo principal o genera tu torta.
               </div>
               <div v-if="cargandoIA" class="loading-overlay d-flex flex-column align-items-center justify-content-center">
                 <div class="spinner-border text-naranja mb-2" role="status"></div>
                 <span class="fw-bold text-marron small">Creando tu torta...</span>
+              </div>
+            </div>
+
+            <!-- MINIATURA DEL MOTIVO IMPORTADO CUANDO YA SE GENERÓ LA TORTA -->
+            <div
+              v-if="disenoGenerado && fotoReferenciaPreview"
+              class="d-flex align-items-center gap-2 mt-3 p-2 rounded-3 bg-crema-suave border"
+            >
+              <img
+                :src="fotoReferenciaPreview"
+                alt="Motivo de foto importada"
+                class="rounded-2 border flex-shrink-0"
+                style="width: 44px; height: 44px; object-fit: cover;"
+              >
+              <div class="min-w-0 flex-grow-1">
+                <div class="style-micro fw-bold text-marron">Motivo de tu foto importada</div>
+                <div class="style-micro text-muted text-truncate">{{ fotoReferenciaNombre }}</div>
               </div>
             </div>
 
@@ -999,8 +1071,11 @@ const reiniciarTodo = () => {
               <div class="style-micro text-marron mt-1">
                 Decoración: <strong>{{ resumenGenerado.decoracion }}</strong> · Relleno: <strong>{{ resumenGenerado.relleno }}</strong>
               </div>
+              <div v-if="resumenGenerado.motivoFoto" class="style-micro text-muted mt-1">
+                Motivo principal (foto): {{ resumenGenerado.motivoFoto }}
+              </div>
               <div v-if="resumenGenerado.adicionales" class="style-micro text-muted mt-1">
-                Adicionales: {{ resumenGenerado.adicionales }}
+                Detalles extra: {{ resumenGenerado.adicionales }}
               </div>
               <div v-if="resumenGenerado.edad || resumenGenerado.dedicatoria" class="style-micro text-muted mt-1">
                 {{ resumenGenerado.edad ? `Edad: ${resumenGenerado.edad}` : '' }}
@@ -1123,7 +1198,7 @@ const reiniciarTodo = () => {
                 >
                   <div class="fw-bold text-marron small mb-1">{{ tituloFotoPaso2 }}</div>
                   <p class="text-muted style-micro mb-3">
-                    Puedes hacer clic en el botón o arrastrar la imagen aquí. Al subirla, extraeremos automáticamente lo que se ve en tu foto.
+                    Esta imagen define el motivo principal que irá en tu torta. Al subirla, extraeremos su prompt automáticamente.
                   </p>
                   <div class="d-flex flex-wrap gap-2 mb-3">
                     <button
@@ -1142,6 +1217,7 @@ const reiniciarTodo = () => {
                       Quitar foto
                     </button>
                   </div>
+
                   <div v-if="fotoReferenciaPreview" class="bg-white p-3 rounded-3 border">
                     <div class="d-flex align-items-center gap-3">
                       <img
@@ -1157,14 +1233,15 @@ const reiniciarTodo = () => {
                           <span class="style-micro fw-bold text-marron">Extrayendo prompt...</span>
                         </div>
                         <div v-else-if="promptListo" class="mt-1">
-                          <span class="badge bg-success text-white style-micro">Confirmado por el sistema</span>
+                          <span class="badge bg-success text-white style-micro">Motivo listo para la torta</span>
                         </div>
                       </div>
                     </div>
+
                     <div v-if="promptListo" class="mt-3 pt-2 border-top">
                       <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
                         <span class="style-micro fw-bold text-marron">
-                          Esto entendió el sistema de tu foto (¿está bien o quieres corregirlo?):
+                          Motivo principal detectado de tu foto (¿está bien o quieres ajustarlo?):
                         </span>
                         <button
                           type="button"
@@ -1182,7 +1259,7 @@ const reiniciarTodo = () => {
                           v-model="promptExtraido"
                           rows="2"
                           class="form-control form-control-sm rounded-3"
-                          placeholder="Escribe o corrige aquí lo que debe tomarse de tu foto..."
+                          placeholder="Escribe o corrige aquí el motivo principal de tu foto..."
                         ></textarea>
                       </div>
                     </div>
@@ -1190,34 +1267,43 @@ const reiniciarTodo = () => {
                 </div>
               </div>
 
-              <!-- PASO 3 -->
+              <!-- PASO 3: DETALLES EXTRA -->
               <div v-show="pasoActual === 3" class="hoja-contenido">
-                <label class="fw-bold text-marron small d-block mb-1">¿Quieres agregar algo más a tu torta?</label>
-                <p class="text-muted style-micro mb-2">
-                  Escribe lo que desees añadir y selecciona sugerencias relacionadas con tu elección:
+                <label class="fw-bold text-marron small d-block mb-1">
+                  Elige los detalles extra que quieras añadir a tu torta
+                </label>
+                <p class="text-muted style-micro mb-3">
+                  Estos botones agregan complementos extra alrededor o encima de tu motivo principal:
                 </p>
-                <input
-                  type="text"
-                  v-model="especificacionExtra"
-                  class="form-control form-control-sm rounded-3 mb-3"
-                  placeholder="Ej. Con más estrellas, estilo alegre, colores vivos..."
-                >
                 <div v-if="chipsDinamicos.length > 0" class="bg-crema-suave p-3 rounded-3 border">
-                  <div class="fw-bold text-marron style-micro mb-2">
-                    Sugerencias relacionadas a tu tema / prompt extraído:
+                  <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                    <span class="fw-bold text-marron style-micro">
+                      Detalles extra disponibles ({{ chipsSeleccionados.length }} seleccionados):
+                    </span>
+                    <button
+                      v-if="chipsSeleccionados.length > 0"
+                      type="button"
+                      class="btn btn-sm btn-link text-muted p-0 style-micro text-decoration-none"
+                      @click="chipsSeleccionados = []"
+                    >
+                      Limpiar selección
+                    </button>
                   </div>
                   <div class="d-flex flex-wrap gap-2">
                     <button
                       v-for="chip in chipsDinamicos"
                       :key="chip"
                       type="button"
-                      class="btn btn-sm rounded-pill chip-sugerencia style-micro px-3 py-1"
+                      class="btn btn-sm rounded-pill chip-sugerencia style-micro px-3 py-2 fw-semibold"
                       :class="{ 'chip-activa': chipsSeleccionados.includes(chip) }"
                       @click="toggleChipAdicional(chip)"
                     >
                       {{ chipsSeleccionados.includes(chip) ? '✓ ' : '+ ' }}{{ chip }}
                     </button>
                   </div>
+                </div>
+                <div v-if="detalleCombinadoCliente" class="mt-3 p-2 rounded-3 bg-white border style-micro text-marron">
+                  <strong>Detalles extra seleccionados:</strong> {{ detalleCombinadoCliente }}
                 </div>
               </div>
 
@@ -1237,10 +1323,11 @@ const reiniciarTodo = () => {
                     </div>
                   </div>
                 </div>
+
                 <div class="mb-3">
-                  <label class="fw-bold text-marron small d-block mb-1">Pisos y tamaño</label>
-                  <div class="row g-2 mb-2">
-                    <div v-for="p in opcionesPisos" :key="p.valor" class="col-6 col-sm-3">
+                  <label class="fw-bold text-marron small d-block mb-1">Pisos</label>
+                  <div class="row g-2 mb-3">
+                    <div v-for="p in opcionesPisos" :key="p.valor" class="col-6 col-sm-4">
                       <div
                         class="card-opcion-paso p-2 text-center rounded-3 border cursor-pointer"
                         :class="{ 'activa': configuracion.pisos === p.valor }"
@@ -1253,21 +1340,24 @@ const reiniciarTodo = () => {
                       </div>
                     </div>
                   </div>
+
+                  <label class="fw-bold text-marron small d-block mb-1">Tamaño de torta (pequeña, mediana o grande)</label>
                   <div class="row g-2">
                     <div v-for="t in opcionesTamano" :key="t.valor" class="col-4">
                       <div
-                        class="card-opcion-paso p-2 text-center rounded-3 border cursor-pointer"
+                        class="card-opcion-paso p-2 text-center rounded-3 border cursor-pointer h-100"
                         :class="{ 'activa': configuracion.tamano === t.valor }"
                         @click="configuracion.tamano = t.valor"
                       >
                         <div class="fw-bold text-marron small">{{ t.label }}</div>
-                        <div class="text-muted style-micro">{{ t.porciones }}</div>
+                        <div v-if="t.porciones" class="text-muted style-micro">{{ t.porciones }}</div>
                         <div class="text-naranja style-micro fw-bold">S/ {{ Number(t.precio || 0).toFixed(2) }}</div>
                       </div>
                     </div>
                   </div>
                 </div>
-                <div class="row g-2">
+
+                <div class="row g-3">
                   <div class="col-12 col-sm-6">
                     <label class="fw-bold text-marron small d-block mb-1">Decoración</label>
                     <select v-model="configuracion.decoracion" class="form-select form-select-sm rounded-3">
@@ -1275,13 +1365,17 @@ const reiniciarTodo = () => {
                         {{ d.label }}
                       </option>
                     </select>
-                    <input
-                      v-if="configuracion.decoracion === 'Otro'"
-                      type="text"
-                      v-model="decoracionPersonalizada"
-                      class="form-control form-control-sm rounded-3 mt-2"
-                      placeholder="Escribe tu decoración..."
-                    >
+                    <div v-if="configuracion.decoracion === 'Otro'" class="mt-2">
+                      <input
+                        type="text"
+                        v-model="decoracionPersonalizada"
+                        class="form-control form-control-sm rounded-3"
+                        placeholder="Escribe otra decoración (ej. Chantilly, Ganache, Merengue)..."
+                      >
+                      <div class="style-micro text-muted mt-1">
+                        Se aplicará: <strong>{{ decoracionFinal }}</strong>
+                      </div>
+                    </div>
                   </div>
                   <div class="col-12 col-sm-6">
                     <label class="fw-bold text-marron small d-block mb-1">Relleno</label>
@@ -1290,13 +1384,17 @@ const reiniciarTodo = () => {
                         {{ r.label }}
                       </option>
                     </select>
-                    <input
-                      v-if="configuracion.relleno === 'Otro'"
-                      type="text"
-                      v-model="rellenoPersonalizado"
-                      class="form-control form-control-sm rounded-3 mt-2"
-                      placeholder="Escribe tu relleno..."
-                    >
+                    <div v-if="configuracion.relleno === 'Otro'" class="mt-2">
+                      <input
+                        type="text"
+                        v-model="rellenoPersonalizado"
+                        class="form-control form-control-sm rounded-3"
+                        placeholder="Escribe otro relleno (ej. Lúcuma, Oreo, Crema pastelera)..."
+                      >
+                      <div class="style-micro text-muted mt-1">
+                        Se aplicará: <strong>{{ rellenoFinal }}</strong>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1312,6 +1410,7 @@ const reiniciarTodo = () => {
                     placeholder="Ej. 5 años, 18 años, 25 años..."
                   >
                 </div>
+
                 <div class="mb-3">
                   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
                     <label class="fw-bold text-marron small m-0">Dedicatoria y nombre</label>
@@ -1366,6 +1465,7 @@ const reiniciarTodo = () => {
                     Vista previa de dedicatoria: {{ dedicatoriaCompleta }}
                   </div>
                 </div>
+
                 <div class="row g-2">
                   <div class="col-12 col-sm-6">
                     <label class="fw-bold text-marron small d-block mb-1">Fecha de entrega o recojo (opcional)</label>
@@ -1500,33 +1600,113 @@ const reiniciarTodo = () => {
 .btn-naranja:hover { background-color: #cb5d00; }
 .btn-verde-ia { background-color: #482d1f; border: none; }
 .btn-verde-ia:hover { background-color: #5c2e17; }
-.biscochito-gif-libre { width: 96px; height: 96px; object-fit: contain; background: transparent !important; border: none !important; box-shadow: none !important; border-radius: 0 !important; }
-.globo-dialogo { background-color: #FFF9F2; border-color: #F3D5B5 !important; opacity: 0; transform: translateY(8px) scale(0.98); }
-.globo-animado { animation: aparecerGlobo 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.biscochito-gif-libre {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+.globo-dialogo {
+  background-color: #FFF9F2;
+  border-color: #F3D5B5 !important;
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+}
+.globo-animado {
+  animation: aparecerGlobo 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
 @keyframes aparecerGlobo {
   0% { opacity: 0; transform: translateY(10px) scale(0.96); }
   70% { opacity: 1; transform: translateY(-2px) scale(1.01); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
-.globo-cola { position: absolute; left: -9px; top: 22px; width: 16px; height: 16px; background-color: #FFF9F2; border-left: 1px solid #F3D5B5; border-bottom: 1px solid #F3D5B5; transform: rotate(45deg); }
+.globo-cola {
+  position: absolute;
+  left: -9px;
+  top: 22px;
+  width: 16px;
+  height: 16px;
+  background-color: #FFF9F2;
+  border-left: 1px solid #F3D5B5;
+  border-bottom: 1px solid #F3D5B5;
+  transform: rotate(45deg);
+}
 .drop-zone-card { border: 2px dashed transparent !important; transition: all 0.2s ease; }
 .drop-zone-activa { border-color: #E56A00 !important; background-color: #FFF9F3 !important; }
 .zona-guia-ia { background-color: #FFF9F2; border-color: #F3D5B5 !important; }
 .libro-hoja { min-height: 410px; display: flex; flex-direction: column; justify-content: space-between; }
-.pagina-pill { width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; background-color: #FFFDFB; color: #4B2E20; border: 1px solid #E56A00; }
+.pagina-pill {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  background-color: #FFFDFB;
+  color: #4B2E20;
+  border: 1px solid #E56A00;
+}
 .pagina-pill.activa { background-color: #E56A00; color: #FFFFFF; }
 @media (min-width: 992px) {
   .lg-sticky-preview { position: sticky; top: 1.25rem; }
 }
 .card-opcion-paso { transition: all 0.2s ease; background-color: #FFFFFF; }
 .card-opcion-paso:hover { border-color: #E56A00 !important; transform: translateY(-2px); }
-.card-opcion-paso.activa { border-color: #E56A00 !important; background-color: #FFF6EE !important; box-shadow: 0 0 0 1px #E56A00; }
-.chip-sugerencia { background-color: #FFFFFF; color: #4B2E20; border: 1px solid #E56A00; transition: all 0.15s ease; }
-.chip-sugerencia:hover, .chip-activa { background-color: #E56A00 !important; color: #FFFFFF !important; }
+.card-opcion-paso.activa {
+  border-color: #E56A00 !important;
+  background-color: #FFF6EE !important;
+  box-shadow: 0 0 0 1px #E56A00;
+}
+.chip-sugerencia {
+  background-color: #FFFFFF;
+  color: #4B2E20;
+  border: 1px solid #E56A00;
+  transition: all 0.15s ease;
+}
+.chip-sugerencia:hover,
+.chip-activa { background-color: #E56A00 !important; color: #FFFFFF !important; }
 .resumen-generado { background-color: #FFF9F2; border-color: #F3D5B5 !important; }
-.marco-preview-ia { width: 100%; height: auto; min-height: 240px; max-height: 540px; background-color: #FFFDFB; box-shadow: inset 0 0 0 6px #FFFDFB, 0 6px 16px rgba(75, 46, 32, 0.08); }
-.marco-preview-ia img { width: 100%; height: auto; max-height: 520px; object-fit: contain !important; display: block; }
-.loading-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(255, 255, 255, 0.88); z-index: 10; }
-.modal-backdrop-custom { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: rgba(0, 0, 0, 0.5); z-index: 1050; }
+.marco-preview-ia {
+  width: 100%;
+  height: auto;
+  min-height: 180px;
+  max-height: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #FFFDFB;
+  box-shadow: inset 0 0 0 6px #FFFDFB, 0 6px 16px rgba(75, 46, 32, 0.08);
+  overflow: visible;
+}
+.marco-preview-ia img {
+  width: 100%;
+  height: auto;
+  max-height: none;
+  max-width: 100%;
+  object-fit: contain !important;
+  display: block;
+}
+.loading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(255, 255, 255, 0.88);
+  z-index: 10;
+}
+.modal-backdrop-custom {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 1050;
+}
 .modal-card { width: 100%; max-width: 480px; border-radius: 16px; }
 </style>

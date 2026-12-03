@@ -5,8 +5,10 @@ export const CATEGORIAS_HISTORIAL_DEFAULT = [
   'Promoción',
   'Aniversario',
   'Baby Shower',
-  'Bautizo'
+  'Bautizo',
 ]
+
+export const CATEGORIAS_HISTORIAL = CATEGORIAS_HISTORIAL_DEFAULT
 
 export function normalizarPisos(pisos) {
   const num = parseInt(String(pisos || '1').replace(/\D+/g, ''), 10)
