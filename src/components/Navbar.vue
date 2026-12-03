@@ -2,7 +2,34 @@
   <header class="header-diogo shadow-sm sticky-top bg-white">
     <!-- 1. BARRA SUPERIOR (TOPBAR) -->
     <div class="topbar-diogo py-1 px-4 d-flex justify-content-between align-items-center">
-      <span class="small text-muted fw-medium">always for you</span>
+      <div class="d-flex align-items-center gap-2">
+        <button
+          type="button"
+          class="btn-foco-tema"
+          :class="{ 'encendido': temaPrendido }"
+          :title="temaPrendido ? 'Tema oscuro prendido (clic para apagar)' : 'Tema oscuro apagado (clic para prender)'"
+          :aria-label="temaPrendido ? 'Apagar tema oscuro' : 'Prender tema oscuro'"
+          @click="toggleTema"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9 18h6" />
+            <path d="M10 22h4" />
+            <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14" />
+          </svg>
+        </button>
+        <span class="small text-muted fw-medium">always for you</span>
+      </div>
       <div class="d-flex gap-4 small text-muted fw-medium">
         <a href="https://wa.me/51970234767" target="_blank" class="topbar-link">Contáctanos</a>
         <router-link to="/nosotros" class="topbar-link">Nuestras tiendas</router-link>
@@ -63,7 +90,7 @@
             title="Mi Cuenta / Perfil"
           >
             <div class="d-flex align-items-center justify-content-center">
-              <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" fill="#3D2314" class="bi bi-person-fill" viewBox="0 0 16 16">
+              <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" fill="currentColor" class="bi bi-person-fill icono-tema-svg" viewBox="0 0 16 16">
                 <path d="M3 14s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1zm5-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6"/>
               </svg>
             </div>
@@ -78,7 +105,7 @@
             class="icon-btn-diogo btn border-0 p-0 bg-transparent position-relative text-decoration-none d-flex align-items-center justify-content-center" 
             title="Carrito de Compras"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="#3D2314" class="bi bi-cart3" viewBox="0 0 16 16">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" class="bi bi-cart3 icono-tema-svg" viewBox="0 0 16 16">
               <path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .485.379L2.89 3H14.5a.5.5 0 0 1 .49.598l-1 5a.5.5 0 0 1-.465.401l-9.397.472L4.415 11H13a.5.5 0 0 1 0 1H4a.5.5 0 0 1-.491-.408L2.01 3.607 1.61 2H.5a.5.5 0 0 1-.5-.5M3.102 4l.84 4.479 9.144-.459L13.89 4zM5 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4m7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4m-7 1a1 1 0 1 1 0 2 1 1 0 0 1 0-2m7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/>
             </svg>
             
@@ -138,12 +165,38 @@ const router = useRouter()
 const cartStore = useCartStore()
 const nombreUsuario = ref('')
 const menuAbierto = ref(false)
+const temaPrendido = ref(false)
+
+const aplicarTemaBody = (encendido) => {
+  if (typeof document === 'undefined') return
+  document.body.classList.toggle('tema-oscuro-global', encendido)
+  document.documentElement.dataset.tema = encendido ? 'oscuro' : 'claro'
+  try {
+    localStorage.setItem('tema_oscuro_activo', encendido ? '1' : '0')
+  } catch {
+    // Ignorar si el almacenamiento está restringido
+  }
+}
+
+const toggleTema = () => {
+  temaPrendido.value = !temaPrendido.value
+  aplicarTemaBody(temaPrendido.value)
+}
 
 onMounted(() => {
   const token = localStorage.getItem('token') || localStorage.getItem('auth_token')
   if (token) {
     nombreUsuario.value = localStorage.getItem('user_name') || ''
   }
+
+  let guardado = false
+  try {
+    guardado = localStorage.getItem('tema_oscuro_activo') === '1'
+  } catch {
+    guardado = false
+  }
+  temaPrendido.value = guardado
+  aplicarTemaBody(temaPrendido.value)
 })
 
 const cantidadTotal = computed(() => {
@@ -161,6 +214,38 @@ const irAlPerfil = () => {
 </script>
 
 <style scoped>
+.btn-foco-tema {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid #d8c3b0;
+  background-color: #fff8f0;
+  color: #6c584c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-foco-tema:hover {
+  border-color: #f58220;
+  color: #f58220;
+  transform: scale(1.06);
+}
+
+.btn-foco-tema.encendido {
+  background-color: #ffbe2e;
+  border-color: #e59a00;
+  color: #2b180a;
+  box-shadow: 0 0 10px rgba(255, 190, 46, 0.75);
+}
+
+.icono-tema-svg {
+  color: #3D2314;
+}
+
 .text-marron {
   color: #3D2314 !important;
 }
@@ -247,5 +332,426 @@ const irAlPerfil = () => {
 @keyframes fadeInDown {
   from { opacity: 0; transform: translateY(-10px); }
   to { opacity: 1; transform: translateY(0); }
+}
+</style>
+
+<style>
+/* === TEMA OSCURO GLOBAL CORREGIDO === */
+body.tema-oscuro-global {
+  background-color: #140f0c !important;
+  color: #ffffff !important;
+}
+
+body.tema-oscuro-global #app,
+body.tema-oscuro-global main,
+body.tema-oscuro-global section,
+body.tema-oscuro-global .promotions-page,
+body.tema-oscuro-global .home-container,
+body.tema-oscuro-global .bg-light-diogo,
+body.tema-oscuro-global .bg-crema-suave {
+  background-color: #140f0c !important;
+  color: #ffffff !important;
+}
+
+/* Mantener portada/video y franja de beneficios limpias sin tapar video */
+body.tema-oscuro-global .hero-video-section,
+body.tema-oscuro-global .hero-video-section .container,
+body.tema-oscuro-global .hero-video-section .container-fluid,
+body.tema-oscuro-global .hero-section,
+body.tema-oscuro-global .hero-banner,
+body.tema-oscuro-global .portada-hero,
+body.tema-oscuro-global .video-hero,
+body.tema-oscuro-global .hero-overlay,
+body.tema-oscuro-global .banner-overlay {
+  background-color: transparent !important;
+}
+
+body.tema-oscuro-global .beneficios-section,
+body.tema-oscuro-global .beneficios-section .container,
+body.tema-oscuro-global .beneficios-section .container-fluid {
+  background-color: #362016 !important;
+  color: #ffffff !important;
+}
+
+body.tema-oscuro-global .icono-tema-svg {
+  color: #ffffff !important;
+}
+
+body.tema-oscuro-global .header-diogo,
+body.tema-oscuro-global nav.navbar,
+body.tema-oscuro-global .mobile-menu-dropdown {
+  background-color: #1f1611 !important;
+  color: #ffffff !important;
+  border-color: #3d2c21 !important;
+}
+
+body.tema-oscuro-global .topbar-diogo {
+  background-color: #17100c !important;
+  border-color: #3d2c21 !important;
+}
+
+body.tema-oscuro-global .navbar-toggler-icon {
+  filter: invert(1) brightness(1.8);
+}
+
+/* Tarjetas, paneles laterales, modales y tablas */
+body.tema-oscuro-global .bg-white,
+body.tema-oscuro-global .bg-light,
+body.tema-oscuro-global .card,
+body.tema-oscuro-global .card-body,
+body.tema-oscuro-global .card-header,
+body.tema-oscuro-global .card-footer,
+body.tema-oscuro-global .list-group-item,
+body.tema-oscuro-global .modal-content,
+body.tema-oscuro-global .modal-header,
+body.tema-oscuro-global .modal-body,
+body.tema-oscuro-global .modal-footer,
+body.tema-oscuro-global .modal-card,
+body.tema-oscuro-global .modal-historial-card,
+body.tema-oscuro-global .modal-historial-header,
+body.tema-oscuro-global .modal-historial-body,
+body.tema-oscuro-global .modal-historial-filtros,
+body.tema-oscuro-global .carrera-meta-box,
+body.tema-oscuro-global .filtros-sidebar,
+body.tema-oscuro-global .filtro-card,
+body.tema-oscuro-global .sidebar-filtros,
+body.tema-oscuro-global .col-lg-3 .card,
+body.tema-oscuro-global .col-md-4 .card,
+body.tema-oscuro-global .col-lg-3 > div,
+body.tema-oscuro-global .col-md-4 > div,
+body.tema-oscuro-global .table,
+body.tema-oscuro-global .table > :not(caption) > * > * {
+  background-color: #211812 !important;
+  color: #ffffff !important;
+  border-color: #3f2e22 !important;
+}
+
+/* Textos claros en toda la aplicación */
+body.tema-oscuro-global h1,
+body.tema-oscuro-global h2,
+body.tema-oscuro-global h3,
+body.tema-oscuro-global h4,
+body.tema-oscuro-global h5,
+body.tema-oscuro-global h6,
+body.tema-oscuro-global p,
+body.tema-oscuro-global label,
+body.tema-oscuro-global .form-check-label,
+body.tema-oscuro-global .text-marron,
+body.tema-oscuro-global .text-dark,
+body.tema-oscuro-global .text-dark-diogo,
+body.tema-oscuro-global .text-muted,
+body.tema-oscuro-global .topbar-link,
+body.tema-oscuro-global .titulo-seccion-diogo,
+body.tema-oscuro-global .titulo-producto-diogo,
+body.tema-oscuro-global .header-titulo-wrap h1,
+body.tema-oscuro-global .header-titulo-wrap h2,
+body.tema-oscuro-global .header-titulo-wrap h3,
+body.tema-oscuro-global .header-titulo-wrap p,
+body.tema-oscuro-global .pin-autor-info strong,
+body.tema-oscuro-global .carrera-ganador-texto,
+body.tema-oscuro-global .carrera-ayuda-tip,
+body.tema-oscuro-global .pin-detalles-sabor,
+body.tema-oscuro-global .col-lg-3 h1,
+body.tema-oscuro-global .col-lg-3 h2,
+body.tema-oscuro-global .col-lg-3 h3,
+body.tema-oscuro-global .col-lg-3 h4,
+body.tema-oscuro-global .col-lg-3 h5,
+body.tema-oscuro-global .col-lg-3 h6,
+body.tema-oscuro-global .col-lg-3 p,
+body.tema-oscuro-global .col-lg-3 label,
+body.tema-oscuro-global .col-lg-3 span,
+body.tema-oscuro-global .col-lg-3 a,
+body.tema-oscuro-global .col-lg-9 .card h1,
+body.tema-oscuro-global .col-lg-9 .card h2,
+body.tema-oscuro-global .col-lg-9 .card h3,
+body.tema-oscuro-global .col-lg-9 .card h4,
+body.tema-oscuro-global .col-lg-9 .card h5,
+body.tema-oscuro-global .col-lg-9 .card h6,
+body.tema-oscuro-global .col-lg-9 .card p,
+body.tema-oscuro-global .col-lg-9 .card label,
+body.tema-oscuro-global .col-lg-9 .card span {
+  color: #ffffff !important;
+}
+
+body.tema-oscuro-global main span:not(.badge),
+body.tema-oscuro-global .modal-content span:not(.badge),
+body.tema-oscuro-global .modal-historial-card span:not(.badge) {
+  color: #fff5eb !important;
+}
+
+/* Botones de filtro en Promociones y botón secundario "Ver más" en tarjetas */
+body.tema-oscuro-global .promotions-page .btn:not(.btn-orange):not(.active):not(.bg-orange),
+body.tema-oscuro-global .btn-filtro-categoria:not(.active):not(.activo),
+body.tema-oscuro-global .col-lg-9 .card .btn:not(.btn-naranja):not(.btn-success) {
+  background-color: #332419 !important;
+  color: #ffffff !important;
+  border: 1px solid #6e4f38 !important;
+}
+
+/* Mantener el color naranja en acentos, precios y enlaces activos */
+body.tema-oscuro-global .text-naranja,
+body.tema-oscuro-global .enlace-naranja-diogo,
+body.tema-oscuro-global .precio-naranja-diogo,
+body.tema-oscuro-global .col-lg-9 .card .fw-bold.fs-5,
+body.tema-oscuro-global .col-lg-9 .card .text-naranja,
+body.tema-oscuro-global .nav-link:hover,
+body.tema-oscuro-global .active-link,
+body.tema-oscuro-global .topbar-link:hover,
+body.tema-oscuro-global .hover-naranja:hover {
+  color: #ff9436 !important;
+}
+
+/* Cajas de aviso claras/amarillas */
+body.tema-oscuro-global .alert,
+body.tema-oscuro-global .alert-warning,
+body.tema-oscuro-global .alert-info,
+body.tema-oscuro-global .alert-light,
+body.tema-oscuro-global [class*="bg-warning-subtle"],
+body.tema-oscuro-global [class*="bg-info-subtle"],
+body.tema-oscuro-global [class*="bg-light-subtle"] {
+  background-color: #2c2116 !important;
+  color: #fff3d6 !important;
+  border-color: #6b4e2b !important;
+}
+
+body.tema-oscuro-global .alert *,
+body.tema-oscuro-global .alert-warning *,
+body.tema-oscuro-global .alert-info *,
+body.tema-oscuro-global .alert-light * {
+  color: #fff3d6 !important;
+}
+
+/* Opciones y tarjetas internas */
+body.tema-oscuro-global .pin-torta-card,
+body.tema-oscuro-global .card-opcion-paso {
+  background-color: #291e17 !important;
+  color: #ffffff !important;
+  border-color: #4a3628 !important;
+}
+
+body.tema-oscuro-global .card-opcion-paso.activa {
+  background-color: #3d2616 !important;
+  border-color: #ff8c24 !important;
+  color: #ffffff !important;
+}
+
+/* Contenedores secundarios y globos */
+body.tema-oscuro-global .bg-rosa-suave,
+body.tema-oscuro-global .zona-guia-ia,
+body.tema-oscuro-global .resumen-generado,
+body.tema-oscuro-global .globo-dialogo {
+  background-color: #2c2018 !important;
+  color: #ffffff !important;
+  border-color: #5c402c !important;
+}
+
+body.tema-oscuro-global .globo-cola {
+  background-color: #2c2018 !important;
+  border-left-color: #5c402c !important;
+  border-bottom-color: #5c402c !important;
+}
+
+/* Campos de texto, selects, botones claros y chips */
+body.tema-oscuro-global .form-control,
+body.tema-oscuro-global .form-select,
+body.tema-oscuro-global .input-group-text,
+body.tema-oscuro-global .input-buscar-historial {
+  background-color: #19120e !important;
+  color: #ffffff !important;
+  border-color: #523d2e !important;
+}
+
+body.tema-oscuro-global .form-control::placeholder,
+body.tema-oscuro-global .input-buscar-historial::placeholder {
+  color: #e0d1c5 !important;
+  opacity: 1;
+}
+
+body.tema-oscuro-global .btn-outline-secondary,
+body.tema-oscuro-global .btn-refrescar-modal,
+body.tema-oscuro-global .btn-cerrar-modal,
+body.tema-oscuro-global .chip-cat-historial,
+body.tema-oscuro-global .chip-sugerencia,
+body.tema-oscuro-global .pagina-pill {
+  background-color: #291e17 !important;
+  color: #ffffff !important;
+  border-color: #523d2e !important;
+}
+
+body.tema-oscuro-global .chip-cat-historial.activo,
+body.tema-oscuro-global .chip-activa,
+body.tema-oscuro-global .pagina-pill.activa {
+  background-color: #e56a00 !important;
+  border-color: #e56a00 !important;
+  color: #ffffff !important;
+}
+
+body.tema-oscuro-global .marco-preview-ia,
+body.tema-oscuro-global .loading-overlay {
+  background-color: #1b130e !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 0 0 6px #1b130e, 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+body.tema-oscuro-global .bg-footer-marron,
+body.tema-oscuro-global footer {
+  background-color: #110b08 !important;
+  color: #ffffff !important;
+}
+
+/* === REFUERZO DE ESPECIFICIDAD EN CATÁLOGO === */
+html body.tema-oscuro-global aside.catalogo-sidebar,
+html body.tema-oscuro-global aside.catalogo-sidebar > div,
+html body.tema-oscuro-global aside.catalogo-sidebar .card,
+html body.tema-oscuro-global aside.catalogo-sidebar .list-group-item {
+  background-color: #211812 !important;
+  color: #ffffff !important;
+  border-color: #3f2e22 !important;
+}
+
+html body.tema-oscuro-global aside.catalogo-sidebar *,
+html body.tema-oscuro-global .col-lg-9 .card h1,
+html body.tema-oscuro-global .col-lg-9 .card h2,
+html body.tema-oscuro-global .col-lg-9 .card h3,
+html body.tema-oscuro-global .col-lg-9 .card h4,
+html body.tema-oscuro-global .col-lg-9 .card h5,
+html body.tema-oscuro-global .col-lg-9 .card h6,
+html body.tema-oscuro-global .col-lg-9 .card p,
+html body.tema-oscuro-global .col-lg-9 .card label,
+html body.tema-oscuro-global .col-lg-9 .card span,
+html body.tema-oscuro-global .col-lg-9 .card a {
+  color: #ffffff !important;
+}
+
+html body.tema-oscuro-global aside.catalogo-sidebar .active,
+html body.tema-oscuro-global aside.catalogo-sidebar .activo,
+html body.tema-oscuro-global aside.catalogo-sidebar [class*="active"] {
+  background-color: #3d2616 !important;
+  color: #ff9436 !important;
+  border-color: #ff8c24 !important;
+}
+
+html body.tema-oscuro-global .col-lg-9 .card .fw-bold.fs-5,
+html body.tema-oscuro-global .col-lg-9 .card .text-naranja,
+html body.tema-oscuro-global .col-lg-9 .card .precio {
+  color: #ff9436 !important;
+}
+
+html body.tema-oscuro-global .col-lg-9 .card .btn:not(.btn-naranja):not(.btn-success) {
+  background-color: #332419 !important;
+  color: #ffffff !important;
+  border: 1px solid #6e4f38 !important;
+}
+
+/* === TARJETAS DE PRODUCTOS EN CATÁLOGO === */
+html body.tema-oscuro-global .col-lg-9 .row .col > div,
+html body.tema-oscuro-global .col-lg-9 .card,
+html body.tema-oscuro-global [class*="producto-card"],
+html body.tema-oscuro-global [class*="tarjeta-producto"],
+html body.tema-oscuro-global [class*="card-producto"] {
+  background-color: #211812 !important;
+  color: #ffffff !important;
+  border-color: #3f2e22 !important;
+}
+
+html body.tema-oscuro-global .col-lg-9 .row .col > div h1,
+html body.tema-oscuro-global .col-lg-9 .row .col > div h2,
+html body.tema-oscuro-global .col-lg-9 .row .col > div h3,
+html body.tema-oscuro-global .col-lg-9 .row .col > div h4,
+html body.tema-oscuro-global .col-lg-9 .row .col > div h5,
+html body.tema-oscuro-global .col-lg-9 .row .col > div h6,
+html body.tema-oscuro-global .col-lg-9 .row .col > div p,
+html body.tema-oscuro-global .col-lg-9 .row .col > div label,
+html body.tema-oscuro-global .col-lg-9 .row .col > div span:not(.badge),
+html body.tema-oscuro-global .col-lg-9 .row .col > div a {
+  color: #ffffff !important;
+}
+
+html body.tema-oscuro-global .col-lg-9 .row .col > div .fw-bold.fs-5,
+html body.tema-oscuro-global .col-lg-9 .row .col > div .text-naranja,
+html body.tema-oscuro-global .col-lg-9 .row .col > div [class*="precio"] {
+  color: #ff9436 !important;
+}
+
+html body.tema-oscuro-global .col-lg-9 .row .col > div .btn:not(.btn-naranja):not(.btn-orange):not([class*="naranja"]):not(.btn-success) {
+  background-color: #332419 !important;
+  color: #ffffff !important;
+  border: 1px solid #6e4f38 !important;
+}
+
+/* === MODAL DE HISTORIAL DE TORTAS === */
+html body.tema-oscuro-global .modal-historial-card,
+html body.tema-oscuro-global .modal-historial-header,
+html body.tema-oscuro-global .carrera-meta-box,
+html body.tema-oscuro-global .carrera-meta-top,
+html body.tema-oscuro-global .carrera-pista-wrap,
+html body.tema-oscuro-global .carrera-ayuda-tip,
+html body.tema-oscuro-global .header-titulo-wrap {
+  background: #211812 !important;
+  background-color: #211812 !important;
+  color: #ffffff !important;
+  border-color: #3f2e22 !important;
+}
+
+html body.tema-oscuro-global .badge-comunidad {
+  background: #332419 !important;
+  background-color: #332419 !important;
+  color: #ff9436 !important;
+  border: 1px solid #6e4f38 !important;
+}
+
+html body.tema-oscuro-global .carrera-pista-wrap {
+  background: #17100c !important;
+  background-color: #17100c !important;
+}
+
+html body.tema-oscuro-global .modal-historial-header *,
+html body.tema-oscuro-global .carrera-meta-box * {
+  color: #ffffff !important;
+}
+
+html body.tema-oscuro-global .carrera-meta-box .badge,
+html body.tema-oscuro-global .carrera-meta-top span:last-child,
+html body.tema-oscuro-global .carrera-ganador-texto strong,
+html body.tema-oscuro-global .carrera-meta-top strong {
+  color: #ff9436 !important;
+}
+
+html body.tema-oscuro-global .modal-historial-body,
+html body.tema-oscuro-global .modal-historial-body .row > div > div,
+html body.tema-oscuro-global .modal-historial-body .card,
+html body.tema-oscuro-global .modal-historial-body [class*="torta"],
+html body.tema-oscuro-global .modal-historial-body [class*="historial-item"],
+html body.tema-oscuro-global .modal-historial-body [class*="item"],
+html body.tema-oscuro-global .modal-historial-body [class*="card"] {
+  background: #291e17 !important;
+  background-color: #291e17 !important;
+  color: #ffffff !important;
+  border-color: #4a3628 !important;
+}
+
+html body.tema-oscuro-global .modal-historial-body h1,
+html body.tema-oscuro-global .modal-historial-body h2,
+html body.tema-oscuro-global .modal-historial-body h3,
+html body.tema-oscuro-global .modal-historial-body h4,
+html body.tema-oscuro-global .modal-historial-body h5,
+html body.tema-oscuro-global .modal-historial-body h6,
+html body.tema-oscuro-global .modal-historial-body p,
+html body.tema-oscuro-global .modal-historial-body label,
+html body.tema-oscuro-global .modal-historial-body small,
+html body.tema-oscuro-global .modal-historial-body strong,
+html body.tema-oscuro-global .modal-historial-body span:not(.badge) {
+  color: #ffffff !important;
+}
+
+html body.tema-oscuro-global .modal-historial-body .text-naranja,
+html body.tema-oscuro-global .modal-historial-body [class*="precio"] {
+  color: #ff9436 !important;
+}
+
+html body.tema-oscuro-global .modal-historial-body .btn:not(.btn-naranja):not(.btn-orange):not(.btn-success) {
+  background-color: #332419 !important;
+  color: #ffffff !important;
+  border: 1px solid #6e4f38 !important;
 }
 </style>

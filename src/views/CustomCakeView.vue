@@ -1,9 +1,11 @@
 <script setup>
-import { ref, reactive, computed, watch, onMounted } from 'vue'
+import { ref, reactive, computed, watch, onMounted, defineAsyncComponent } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCartStore } from '../stores/cart'
 import api from '../services/api'
+import { normalizarPisos } from '@/data/tortasComunidadData'
 
+const CakeHistoryModal = defineAsyncComponent(() => import('@/components/CakeHistoryModal.vue'))
 const router = useRouter()
 const cartStore = useCartStore()
 
@@ -27,6 +29,86 @@ const biscochitoActual = computed(() => {
 const gifBiscochitoError = ref(false)
 const animarDialogo = ref(false)
 
+// === [AVISO DE AYUDA DE BISCOCHITO + AUDIO POR PASO] ===
+const mostrarAvisoVoz = ref(true)
+const vozActivada = ref(false)
+const reproduciendoAudio = ref(false)
+let audioActual = null
+
+const detenerAudioBiscochito = () => {
+  if (audioActual) {
+    audioActual.pause()
+    audioActual.currentTime = 0
+    audioActual = null
+  }
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    window.speechSynthesis.cancel()
+  }
+  reproduciendoAudio.value = false
+}
+
+const hablarConSpeechFallback = (texto) => {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    reproduciendoAudio.value = false
+    return
+  }
+  window.speechSynthesis.cancel()
+  const utterance = new SpeechSynthesisUtterance(texto)
+  utterance.lang = 'es-PE'
+  utterance.rate = 1.02
+  utterance.onend = () => {
+    reproduciendoAudio.value = false
+  }
+  utterance.onerror = () => {
+    reproduciendoAudio.value = false
+  }
+  reproduciendoAudio.value = true
+  window.speechSynthesis.speak(utterance)
+}
+
+const reproducirVozPaso = (pasoObj = biscochitoActual.value) => {
+  if (!vozActivada.value || !pasoObj) return
+  detenerAudioBiscochito()
+
+  const rutaAudio = `/personalizar/audios/audio-paso-${pasoObj.paso}.mp3`
+  const audio = new Audio(rutaAudio)
+  audioActual = audio
+  reproduciendoAudio.value = true
+
+  audio.onended = () => {
+    reproduciendoAudio.value = false
+    audioActual = null
+  }
+  audio.onerror = () => {
+    audioActual = null
+    hablarConSpeechFallback(pasoObj.frase)
+  }
+
+  audio.play().catch(() => {
+    audioActual = null
+    hablarConSpeechFallback(pasoObj.frase)
+  })
+}
+
+const responderAvisoVoz = (aceptarAyuda) => {
+  mostrarAvisoVoz.value = false
+  vozActivada.value = Boolean(aceptarAyuda)
+  if (vozActivada.value) {
+    reproducirVozPaso(biscochitoActual.value)
+  } else {
+    detenerAudioBiscochito()
+  }
+}
+
+const alternarVozBiscochito = () => {
+  vozActivada.value = !vozActivada.value
+  if (vozActivada.value) {
+    reproducirVozPaso(biscochitoActual.value)
+  } else {
+    detenerAudioBiscochito()
+  }
+}
+
 watch(
   pasoActual,
   () => {
@@ -35,6 +117,9 @@ watch(
     requestAnimationFrame(() => {
       animarDialogo.value = true
     })
+    if (vozActivada.value && !mostrarAvisoVoz.value) {
+      reproducirVozPaso(biscochitoActual.value)
+    }
   },
   { immediate: true }
 )
@@ -55,21 +140,11 @@ const tematicaActualObj = computed(() => {
 })
 
 const tituloFotoPaso2 = computed(() => {
-  if (tematicaSeleccionada.value === 'cumpleanos') {
-    return 'Sube una foto de tu personaje o tema que quieras en tu torta'
-  }
-  if (tematicaSeleccionada.value === 'boda') {
-    return 'Sube una foto de referencia de estilo de boda o pareja'
-  }
-  if (tematicaSeleccionada.value === 'promocion') {
-    return 'Sube una foto de referencia de estilo de promoción o graduación'
-  }
-  if (tematicaSeleccionada.value === 'bautizo') {
-    return 'Sube una foto de referencia para el bautizo'
-  }
-  if (tematicaSeleccionada.value === 'aniversario') {
-    return 'Sube una foto de referencia para el aniversario'
-  }
+  if (tematicaSeleccionada.value === 'cumpleanos') return 'Sube una foto de tu personaje o tema que quieras en tu torta'
+  if (tematicaSeleccionada.value === 'boda') return 'Sube una foto de referencia de estilo de boda o pareja'
+  if (tematicaSeleccionada.value === 'promocion') return 'Sube una foto de referencia de estilo de promoción o graduación'
+  if (tematicaSeleccionada.value === 'bautizo') return 'Sube una foto de referencia para el bautizo'
+  if (tematicaSeleccionada.value === 'aniversario') return 'Sube una foto de referencia para el aniversario'
   return 'Sube una foto de referencia para el Baby Shower'
 })
 
@@ -142,20 +217,17 @@ const opcionesForma = [
   { label: 'Corazón', valor: 'Corazón', radioPreview: '32px' },
   { label: 'Rectangular', valor: 'Rectangular', radioPreview: '10px' }
 ]
-
 const opcionesPisos = [
   { label: '1 piso', valor: '1 piso', extraPrecio: 0, promptDesc: 'single tier cake' },
   { label: '2 pisos', valor: '2 pisos', extraPrecio: 45, promptDesc: '2-tier stacked cake' },
   { label: '3 pisos', valor: '3 pisos', extraPrecio: 95, promptDesc: '3-tier stacked cake' },
   { label: '4 pisos', valor: '4 pisos', extraPrecio: 145, promptDesc: '4-tier grand stacked cake' }
 ]
-
 const opcionesTamano = [
   { label: 'Mini', porciones: '4 - 6 porciones', valor: 'Mini', precio: 45.00 },
   { label: 'Mediana', porciones: '8 - 12 porciones', valor: 'Mediana', precio: 85.00 },
   { label: 'Familiar', porciones: '16 - 20 porciones', valor: 'Familiar', precio: 120.00 }
 ]
-
 const opcionesDecoracion = [
   { label: 'Chocolate', valor: 'Chocolate' },
   { label: 'Vainilla', valor: 'Vainilla' },
@@ -164,7 +236,6 @@ const opcionesDecoracion = [
   { label: 'Tres Leches', valor: 'Tres Leches' },
   { label: 'Otro (escribir)...', valor: 'Otro' }
 ]
-
 const opcionesRelleno = [
   { label: 'Manjar', valor: 'Manjar' },
   { label: 'Fresa', valor: 'Fresa' },
@@ -174,36 +245,20 @@ const opcionesRelleno = [
   { label: 'Otro (escribir)...', valor: 'Otro' }
 ]
 
-const configuracion = reactive({
-  forma: 'Redonda',
-  pisos: '1 piso',
-  tamano: 'Mediana',
-  decoracion: 'Chocolate',
-  relleno: 'Manjar'
-})
-
+const configuracion = reactive({ forma: 'Redonda', pisos: '1 piso', tamano: 'Mediana', decoracion: 'Chocolate', relleno: 'Manjar' })
 const decoracionPersonalizada = ref('')
 const rellenoPersonalizado = ref('')
 
-const formaActualObj = computed(() => {
-  return opcionesForma.find(f => f.valor === configuracion.forma) || opcionesForma[0]
-})
-const pisosActualObj = computed(() => {
-  return opcionesPisos.find(p => p.valor === configuracion.pisos) || opcionesPisos[0]
-})
-const tamanoActualObj = computed(() => {
-  return opcionesTamano.find(t => t.valor === configuracion.tamano) || opcionesTamano[1]
-})
+const formaActualObj = computed(() => opcionesForma.find(f => f.valor === configuracion.forma) || opcionesForma[0])
+const pisosActualObj = computed(() => opcionesPisos.find(p => p.valor === configuracion.pisos) || opcionesPisos[0])
+const tamanoActualObj = computed(() => opcionesTamano.find(t => t.valor === configuracion.tamano) || opcionesTamano[1])
+
 const decoracionFinal = computed(() => {
-  if (configuracion.decoracion === 'Otro') {
-    return decoracionPersonalizada.value.trim() || 'Decoración especial'
-  }
+  if (configuracion.decoracion === 'Otro') return decoracionPersonalizada.value.trim() || 'Decoración especial'
   return configuracion.decoracion
 })
 const rellenoFinal = computed(() => {
-  if (configuracion.relleno === 'Otro') {
-    return rellenoPersonalizado.value.trim() || 'Relleno especial'
-  }
+  if (configuracion.relleno === 'Otro') return rellenoPersonalizado.value.trim() || 'Relleno especial'
   return configuracion.relleno
 })
 const precioCalculado = computed(() => {
@@ -251,7 +306,7 @@ const dedicatoriaCompleta = computed(() => {
   return `${saludo} ${nombre}!`.replace(/!+$/, '!')
 })
 
-// === [GENERACIÓN CON IA, RESUMEN SOLO AL GENERAR Y HISTORIAL TIPO PINTEREST] ===
+// === [GENERACIÓN CON IA, RESUMEN SOLO AL GENERAR Y HISTORIAL REAL DESDE BD] ===
 const cargandoIA = ref(false)
 const disenoGenerado = ref(false)
 const imagenGeneradaUrl = ref('')
@@ -259,113 +314,139 @@ const resumenGenerado = ref(null)
 const mensajeError = ref('')
 const mostrarModalAdvertencia = ref(false)
 const mostrarModalHistorial = ref(false)
-const filtroHistorial = ref('')
 
 const historialTortasUsuarios = ref([])
-const tortaHistorialSeleccionada = ref(null)
+const cargandoHistorial = ref(false)
+const errorHistorial = ref('')
 
 const resolverImagenProducto = (ruta) => {
   if (!ruta) return '/images/torta_fresa.jpg'
   if (ruta.startsWith('http://') || ruta.startsWith('https://') || ruta.startsWith('data:')) return ruta
   const limpia = ruta.replace(/^\/+/, '')
-  return limpia.startsWith('/') ? limpia : `/${limpia}`
+  return limpia.startsWith('storage/') ? `/${limpia}` : `/${limpia}`
+}
+
+const mapearTortaHistorial = (item, idx = 0) => {
+  const pisosNum = normalizarPisos(item.pisos)
+  return {
+    id: item.id ?? `bd-${idx}`,
+    usuario: item.usuario || item.usuario_nombre || item.user_name || item.cliente || 'Cliente Diogo',
+    titulo: item.titulo || item.tematica || 'Torta personalizada',
+    tematica: item.tematica || 'Cumpleaños',
+    forma: item.forma || 'Redonda',
+    pisos: pisosNum,
+    tamano: item.tamano || item.size || 'Mediana',
+    sabor: item.sabor || item.decoracion || 'Chocolate',
+    relleno: item.relleno || 'Manjar',
+    especificaciones: item.especificaciones || '',
+    guide_prompt: item.guide_prompt || item.prompt || '',
+    dedicatoria: item.dedicatoria || '',
+    precio: Number(item.precio ?? item.price ?? 85),
+    reutilizaciones: Number(item.reutilizaciones ?? item.reutilizaciones_count ?? 0),
+    es_top_premio: Boolean(item.es_top_premio ?? item.premio_otorgado ?? false),
+    premio_texto: item.premio_texto || '',
+    imagen: resolverImagenProducto(item.imagen || item.image_url || item.foto_url)
+  }
 }
 
 const cargarHistorialUsuarios = async () => {
+  cargandoHistorial.value = true
+  errorHistorial.value = ''
   const endpoints = ['/cakes/history', '/cakes/community', '/cakes']
   for (const ep of endpoints) {
     try {
       const res = await api.get(ep)
       const lista = Array.isArray(res.data) ? res.data : (res.data?.data || res.data?.cakes || [])
-      if (Array.isArray(lista) && lista.length > 0) {
-        historialTortasUsuarios.value = lista.map((item, idx) => {
-          const tamRaw = String(item.tamano || item.size || item.pisos || '').toLowerCase()
-          const esGrande = tamRaw.includes('familiar') || tamRaw.includes('3 pisos') || tamRaw.includes('4 pisos') || idx % 3 === 0
-          return {
-            id: item.id || `hist-${idx}`,
-            usuarioNombre: item.usuario_nombre || item.user_name || item.cliente || item.creador || `Usuario #${idx + 1}`,
-            titulo: item.titulo || item.tematica || item.nombre || 'Torta personalizada',
-            imagen: resolverImagenProducto(item.image_url || item.imagen || item.foto_url),
-            precio: Number(item.precio || item.price || (esGrande ? 120 : 85)),
-            forma: item.forma || 'Redonda',
-            pisos: item.pisos || (esGrande ? '2 pisos' : '1 piso'),
-            tamano: item.tamano || (esGrande ? 'Familiar' : 'Mediana'),
-            decoracion: item.sabor || item.decoracion || 'Chocolate',
-            relleno: item.relleno || 'Manjar',
-            prompt: item.guide_prompt || item.prompt || item.tematica || '',
-            esGrande
-          }
-        })
+      if (Array.isArray(lista)) {
+        historialTortasUsuarios.value = lista.map((item, idx) => mapearTortaHistorial(item, idx))
+        cargandoHistorial.value = false
         return
       }
     } catch {
-      // Intenta siguiente endpoint si existe
+      // Intenta el siguiente endpoint disponible
     }
   }
-  historialTortasUsuarios.value = [
-    { id: 'demo-1', usuarioNombre: 'Camila Rojas', titulo: 'Torta Cumpleaños · 2 pisos', imagen: '/images/torta_fresa.jpg', precio: 130, forma: 'Redonda', pisos: '2 pisos', tamano: 'Familiar', decoracion: 'Chocolate', relleno: 'Manjar', prompt: 'Torta de dos pisos temática alegre con detalles coloridos', esGrande: true },
-    { id: 'demo-2', usuarioNombre: 'Luis Paredes', titulo: 'Torta Aniversario · Mini', imagen: '/torta.png', precio: 45, forma: 'Corazón', pisos: '1 piso', tamano: 'Mini', decoracion: 'Vainilla', relleno: 'Fresa', prompt: 'Torta en forma de corazón con acabado romántico', esGrande: false },
-    { id: 'demo-3', usuarioNombre: 'Valeria Quispe', titulo: 'Torta Baby Shower · 1 piso', imagen: '/personalizar/infantil.png', precio: 85, forma: 'Redonda', pisos: '1 piso', tamano: 'Mediana', decoracion: 'Tres Leches', relleno: 'Crema Pastelera', prompt: 'Torta suave temática bebé con tonos pasteles', esGrande: false },
-    { id: 'demo-4', usuarioNombre: 'Diego Huamán', titulo: 'Torta Promoción · 3 pisos', imagen: '/personalizar/elegante.png', precio: 180, forma: 'Cuadrada', pisos: '3 pisos', tamano: 'Familiar', decoracion: 'Red Velvet', relleno: 'Ganache', prompt: 'Torta elegante de tres pisos para celebración de graduación', esGrande: true }
-  ]
+  historialTortasUsuarios.value = []
+  errorHistorial.value = 'No se pudo consultar el historial de tortas desde el servidor.'
+  cargandoHistorial.value = false
 }
 
 onMounted(() => {
   cargarHistorialUsuarios()
 })
 
-const historialFiltrado = computed(() => {
-  const q = filtroHistorial.value.trim().toLowerCase()
-  if (!q) return historialTortasUsuarios.value
-  return historialTortasUsuarios.value.filter(item =>
-    item.usuarioNombre.toLowerCase().includes(q) ||
-    item.titulo.toLowerCase().includes(q)
-  )
-})
+const registrarReutilizacionEnServidor = async (tortaItem) => {
+  if (!tortaItem?.id || String(tortaItem.id).startsWith('bd-')) return null
+  try {
+    const res = await api.post(`/cakes/${tortaItem.id}/reuse`)
+    await cargarHistorialUsuarios()
+    return res.data || null
+  } catch {
+    return null
+  }
+}
 
-const agregarHistorialDirectoAlCarrito = (tortaItem) => {
+const seleccionarTortaHistorial = async (tortaItem) => {
+  await registrarReutilizacionEnServidor(tortaItem)
+
+  if (opcionesForma.some(f => f.valor === tortaItem.forma)) {
+    configuracion.forma = tortaItem.forma
+  }
+  const etiquetaPisos = `${normalizarPisos(tortaItem.pisos)} ${normalizarPisos(tortaItem.pisos) === 1 ? 'piso' : 'pisos'}`
+  if (opcionesPisos.some(p => p.valor === etiquetaPisos)) {
+    configuracion.pisos = etiquetaPisos
+  }
+  if (opcionesTamano.some(t => t.valor === tortaItem.tamano)) {
+    configuracion.tamano = tortaItem.tamano
+  }
+  if (opcionesDecoracion.some(d => d.valor === tortaItem.sabor)) {
+    configuracion.decoracion = tortaItem.sabor
+  } else if (tortaItem.sabor) {
+    configuracion.decoracion = 'Otro'
+    decoracionPersonalizada.value = tortaItem.sabor
+  }
+  if (opcionesRelleno.some(r => r.valor === tortaItem.relleno)) {
+    configuracion.relleno = tortaItem.relleno
+  } else if (tortaItem.relleno) {
+    configuracion.relleno = 'Otro'
+    rellenoPersonalizado.value = tortaItem.relleno
+  }
+  if (tortaItem.guide_prompt) {
+    promptExtraido.value = tortaItem.guide_prompt
+    promptListo.value = true
+  }
+  if (!especificacionExtra.value.trim()) {
+    especificacionExtra.value = `Basada en diseño de ${tortaItem.usuario}`
+  }
+
+  imagenGeneradaUrl.value = tortaItem.imagen
+  disenoGenerado.value = false
+  resumenGenerado.value = null
+  mostrarModalHistorial.value = false
+  pasoActual.value = 3
+}
+
+const agregarDirectoDesdeHistorial = async (tortaItem) => {
+  await registrarReutilizacionEnServidor(tortaItem)
+
   const item = {
     id: 'torta-hist-' + Date.now(),
-    nombre: `${tortaItem.titulo} · ${tortaItem.decoracion} / ${tortaItem.relleno} (De: ${tortaItem.usuarioNombre})`,
+    nombre: `${tortaItem.titulo} · ${tortaItem.sabor} / ${tortaItem.relleno} (De: ${tortaItem.usuario})`,
     precio: Number(tortaItem.precio || 85),
     cantidad: 1,
     imagen: tortaItem.imagen,
     esPersonalizada: true,
     tipo: 'personalizada'
   }
+
   if (cartStore.addToCart) {
     cartStore.addToCart(item)
   } else if (cartStore.items) {
     cartStore.items.push(item)
   }
-  tortaHistorialSeleccionada.value = null
+
   mostrarModalHistorial.value = false
   router.push('/carrito')
-}
-
-const personalizarDesdeHistorial = (tortaItem) => {
-  if (opcionesForma.some(f => f.valor === tortaItem.forma)) {
-    configuracion.forma = tortaItem.forma
-  }
-  if (opcionesPisos.some(p => p.valor === tortaItem.pisos)) {
-    configuracion.pisos = tortaItem.pisos
-  }
-  if (opcionesTamano.some(t => t.valor === tortaItem.tamano)) {
-    configuracion.tamano = tortaItem.tamano
-  }
-  if (tortaItem.prompt) {
-    promptExtraido.value = tortaItem.prompt
-    promptListo.value = true
-  }
-  if (!especificacionExtra.value.trim()) {
-    especificacionExtra.value = `Basada en torta de ${tortaItem.usuarioNombre}`
-  }
-  imagenGeneradaUrl.value = tortaItem.imagen
-  disenoGenerado.value = false
-  resumenGenerado.value = null
-  tortaHistorialSeleccionada.value = null
-  mostrarModalHistorial.value = false
-  pasoActual.value = 3
 }
 
 const imagenVistaPrevia = computed(() => {
@@ -393,7 +474,6 @@ const extraerPromptDeFoto = async (file) => {
     const res = await api.post('/cakes/extract-guide-prompt', formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
     })
-
     const extraido = (res.data?.guide_prompt || '').trim()
     if (extraido) {
       promptExtraido.value = extraido
@@ -434,7 +514,6 @@ const procesarArchivo = async (file) => {
     fotoReferenciaPreview.value = e.target?.result || ''
   }
   reader.readAsDataURL(file)
-
   await extraerPromptDeFoto(file)
 }
 
@@ -469,16 +548,12 @@ const siguientePaso = () => {
     mensajeError.value = 'Espera a que termine de extraerse el prompt de tu foto.'
     return
   }
-  if (pasoActual.value < totalPasos) {
-    pasoActual.value += 1
-  }
+  if (pasoActual.value < totalPasos) pasoActual.value += 1
 }
 
 const anteriorPaso = () => {
   mensajeError.value = ''
-  if (pasoActual.value > 1) {
-    pasoActual.value -= 1
-  }
+  if (pasoActual.value > 1) pasoActual.value -= 1
 }
 
 const irAPaso = (destino) => {
@@ -490,7 +565,7 @@ const irAPaso = (destino) => {
   pasoActual.value = destino
 }
 
-// === [GENERAR DISEÑO FINAL CON IA + MOSTRAR RESUMEN SOLO AL GENERAR] ===
+// === [GENERAR DISEÑO FINAL CON IA + GUARDAR Y ACTUALIZAR HISTORIAL AL INSTANTE] ===
 const generarDisenoIA = async () => {
   mensajeError.value = ''
   if (extrayendoPrompt.value) {
@@ -518,7 +593,9 @@ const generarDisenoIA = async () => {
     formData.append('edad_fecha', edadCliente.value.trim())
     formData.append('dedicatoria', dedicatoriaCompleta.value)
     formData.append('especificaciones', detalleCombinadoCliente.value)
-
+    if (nombreCreador.value.trim()) {
+      formData.append('usuario_nombre', nombreCreador.value.trim())
+    }
     if (fechaEntrega.value) {
       formData.append('fecha_entrega', fechaEntrega.value)
     }
@@ -532,7 +609,6 @@ const generarDisenoIA = async () => {
     const res = await api.post('/cakes/generate', formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
     })
-
     const url = res.data?.image_url
     if (!url) throw new Error('No se recibió una imagen generada.')
 
@@ -553,6 +629,35 @@ const generarDisenoIA = async () => {
       precio: precioCalculado.value
     }
 
+    let tortaGuardada = res.data?.cake ? mapearTortaHistorial(res.data.cake) : null
+    if (!tortaGuardada) {
+      const saveRes = await api.post('/cakes', {
+        usuario_nombre: nombreCreador.value.trim() || 'Cliente Diogo',
+        titulo: `Torta ${tematicaActualObj.value.label} · ${configuracion.pisos}`,
+        tematica: tematicaActualObj.value.label,
+        forma: configuracion.forma,
+        pisos: normalizarPisos(configuracion.pisos),
+        tamano: configuracion.tamano,
+        sabor: decoracionFinal.value,
+        relleno: rellenoFinal.value,
+        especificaciones: detalleCombinadoCliente.value || null,
+        guide_prompt: promptExtraido.value.trim() || null,
+        dedicatoria: dedicatoriaCompleta.value || null,
+        precio: precioCalculado.value,
+        image_url: url,
+        compartida_comunidad: true
+      })
+      if (saveRes.data?.data) {
+        tortaGuardada = mapearTortaHistorial(saveRes.data.data)
+      }
+    }
+    if (tortaGuardada) {
+      historialTortasUsuarios.value = [
+        tortaGuardada,
+        ...historialTortasUsuarios.value.filter(t => t.id !== tortaGuardada.id)
+      ]
+      errorHistorial.value = ''
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' })
   } catch (err) {
     mensajeError.value = err.response?.data?.message || err.message || 'No se pudo generar la torta.'
@@ -566,9 +671,7 @@ const confirmarAgregarCarrito = async () => {
   const creador = nombreCreador.value.trim() || nombreHomenajeado.value.trim() || 'Cliente'
   const titulo = `Torta ${tematicaActualObj.value.label} · ${configuracion.forma} · ${configuracion.pisos} (${configuracion.tamano})`
   const extraEntrega = fechaEntrega.value ? ` [Entrega: ${fechaEntrega.value}]` : ''
-  const textoFinal = dedicatoriaCompleta.value
-    ? `${titulo} - "${dedicatoriaCompleta.value}"${extraEntrega}`
-    : `${titulo}${extraEntrega}`
+  const textoFinal = dedicatoriaCompleta.value ? `${titulo} - "${dedicatoriaCompleta.value}"${extraEntrega}` : `${titulo}${extraEntrega}`
 
   const item = {
     id: 'torta-ia-' + Date.now(),
@@ -579,18 +682,17 @@ const confirmarAgregarCarrito = async () => {
     esPersonalizada: true,
     tipo: 'personalizada'
   }
-
   if (cartStore.addToCart) {
     cartStore.addToCart(item)
   } else if (cartStore.items) {
     cartStore.items.push(item)
   }
-
   mostrarModalAdvertencia.value = false
   router.push('/carrito')
 }
 
 const reiniciarTodo = () => {
+  detenerAudioBiscochito()
   pasoActual.value = 1
   tematicaSeleccionada.value = 'cumpleanos'
   quitarFoto()
@@ -624,13 +726,24 @@ const reiniciarTodo = () => {
           <h2 class="fw-black text-marron m-0">Diseña tu Torta paso a paso</h2>
           <p class="text-muted small m-0">Biscochito te acompaña dentro de cada página para armar tu torta</p>
         </div>
-        <button
-          type="button"
-          class="btn btn-sm btn-marron-oscuro text-white rounded-pill px-3 fw-bold shadow-sm"
-          @click="mostrarModalHistorial = true"
-        >
-          Historial de tortas hechas por usuarios
-        </button>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <button
+            type="button"
+            class="btn btn-sm rounded-pill px-3 fw-bold shadow-sm"
+            :class="vozActivada ? 'btn-naranja text-white' : 'btn-outline-secondary'"
+            @click="alternarVozBiscochito"
+          >
+            {{ vozActivada ? '🔊 Voz activa' : '🔇 Voz apagada' }}
+          </button>
+
+          <button
+            type="button"
+            class="btn btn-sm btn-marron-oscuro text-white rounded-pill px-3 fw-bold shadow-sm"
+            @click="mostrarModalHistorial = true; if (historialTortasUsuarios.length === 0) cargarHistorialUsuarios()"
+          >
+            Historial de tortas hechas por usuarios
+          </button>
+        </div>
       </div>
 
       <input
@@ -690,7 +803,6 @@ const reiniciarTodo = () => {
               </div>
             </div>
 
-            <!-- RESUMEN MOSTRADO ÚNICAMENTE CUANDO EL CLIENTE DA EN GENERAR -->
             <div v-if="disenoGenerado && resumenGenerado" class="resumen-generado p-3 rounded-3 border mt-3">
               <div class="style-micro fw-bold text-naranja text-uppercase mb-1">Resumen de tu torta generada</div>
               <div class="small text-marron fw-bold">
@@ -731,7 +843,7 @@ const reiniciarTodo = () => {
           </div>
         </div>
 
-        <!-- DERECHA: PÁGINA DEL LIBRITO CON BISCOCHITO SIN RECUADRO EN EL GIF -->
+        <!-- DERECHA: PÁGINA DEL LIBRITO CON BISCOCHITO -->
         <div class="col-12 col-lg-7">
           <div class="card border-0 shadow-sm p-3 p-md-4 rounded-4 bg-white libro-hoja">
             <div>
@@ -756,7 +868,6 @@ const reiniciarTodo = () => {
                 </div>
               </div>
 
-              <!-- BISCOCHITO (GIF LIMPIO SIN RECTÁNGULO) + GLOBO DE DIÁLOGO ANIMADO -->
               <div class="biscochito-inline mb-4 d-flex align-items-start gap-2 gap-sm-3">
                 <div class="biscochito-avatar flex-shrink-0 text-center" style="width: 100px;">
                   <img
@@ -776,13 +887,24 @@ const reiniciarTodo = () => {
                   :class="{ 'globo-animado': animarDialogo }"
                 >
                   <span class="globo-cola" aria-hidden="true"></span>
-                  <p class="text-marron fw-semibold small m-0">
-                    {{ biscochitoActual.frase }}
-                  </p>
+                  <div class="d-flex justify-content-between align-items-start gap-2">
+                    <p class="text-marron fw-semibold small m-0">
+                      {{ biscochitoActual.frase }}
+                    </p>
+                    <button
+                      v-if="vozActivada"
+                      type="button"
+                      class="btn btn-sm btn-link text-naranja p-0 fw-bold style-micro text-decoration-none flex-shrink-0"
+                      title="Escuchar nuevamente este paso"
+                      @click="reproducirVozPaso(biscochitoActual)"
+                    >
+                      {{ reproduciendoAudio ? '🔉 Hablando...' : '🔁 Repetir' }}
+                    </button>
+                  </div>
                 </div>
               </div>
 
-              <!-- PASO 1: 6 OCASIONES (3x2 / 2x3) -->
+              <!-- PASO 1 -->
               <div v-show="pasoActual === 1" class="hoja-contenido">
                 <label class="fw-bold text-marron small d-block mb-2">¿Qué celebramos hoy? Elige una ocasión:</label>
                 <div class="row g-2">
@@ -802,7 +924,7 @@ const reiniciarTodo = () => {
                 </div>
               </div>
 
-              <!-- PASO 2: SUBIR FOTO + RUEDITA + CONFIRMACIÓN/CORRECCIÓN CLARA DEL PROMPT EXTRAÍDO -->
+              <!-- PASO 2 -->
               <div v-show="pasoActual === 2" class="hoja-contenido">
                 <div
                   class="zona-guia-ia p-3 rounded-3 border"
@@ -880,7 +1002,7 @@ const reiniciarTodo = () => {
                 </div>
               </div>
 
-              <!-- PASO 3: ESPECIFICAR MÁS DETALLES + SUGERENCIAS DINÁMICAS -->
+              <!-- PASO 3 -->
               <div v-show="pasoActual === 3" class="hoja-contenido">
                 <label class="fw-bold text-marron small d-block mb-1">¿Quieres agregar algo más a tu torta?</label>
                 <p class="text-muted style-micro mb-2">
@@ -911,7 +1033,7 @@ const reiniciarTodo = () => {
                 </div>
               </div>
 
-              <!-- PASO 4: FORMA, PISOS, TAMAÑO, DECORACIÓN Y RELLENO -->
+              <!-- PASO 4 -->
               <div v-show="pasoActual === 4" class="hoja-contenido">
                 <div class="mb-3">
                   <label class="fw-bold text-marron small d-block mb-1">Forma</label>
@@ -991,7 +1113,7 @@ const reiniciarTodo = () => {
                 </div>
               </div>
 
-              <!-- PASO 5: EDAD, DEDICATORIA (CON BOTONES OTRA OCASIÓN / SIN DEDICATORIA), FECHA ENTREGA Y NOMBRE -->
+              <!-- PASO 5 -->
               <div v-show="pasoActual === 5" class="hoja-contenido">
                 <div class="mb-3">
                   <label class="fw-bold text-marron small d-block mb-1">Edad o número a celebrar (opcional)</label>
@@ -1111,96 +1233,51 @@ const reiniciarTodo = () => {
       </div>
     </div>
 
-    <!-- MODAL HISTORIAL DE TORTAS HECHAS POR USUARIOS (ESTILO PINTEREST) -->
+    <!-- AVISO INICIAL DE AYUDA DE BISCOCHITO CON AUDIO -->
     <div
-      v-if="mostrarModalHistorial"
+      v-if="mostrarAvisoVoz"
       class="modal-backdrop-custom d-flex align-items-center justify-content-center p-3"
-      @click.self="mostrarModalHistorial = false; tortaHistorialSeleccionada = null"
     >
-      <div class="modal-card modal-historial bg-white p-4 rounded-4 shadow-lg">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-          <div>
-            <h5 class="fw-bold text-marron m-0">Historial de tortas hechas por usuarios</h5>
-            <p class="text-muted style-micro m-0">Elige una torta para personalizarla o agregarla directo al carrito</p>
-          </div>
+      <div class="modal-card bg-white p-4 rounded-4 shadow-lg text-center">
+        <img
+          src="/personalizar/conejito/biscochito-paso-1.gif"
+          alt="Biscochito saludando"
+          class="biscochito-gif-libre mx-auto d-block mb-2"
+        >
+        <h5 class="fw-bold text-marron mb-2">¿Quieres ayuda de Biscochito con audio en cada paso?</h5>
+        <p class="text-muted small mb-4">
+          Si activas la ayuda por voz, Biscochito te irá explicando cada paso mientras avanzas para armar tu torta.
+        </p>
+        <div class="d-flex gap-2">
           <button
             type="button"
-            class="btn btn-sm btn-outline-secondary rounded-pill px-3"
-            @click="mostrarModalHistorial = false; tortaHistorialSeleccionada = null"
+            class="btn btn-outline-secondary w-50 fw-bold rounded-3 small"
+            @click="responderAvisoVoz(false)"
           >
-            Cerrar
+            No, solo texto
           </button>
-        </div>
-        <input
-          type="text"
-          v-model="filtroHistorial"
-          class="form-control form-control-sm rounded-pill mb-3"
-          placeholder="Buscar por usuario o torta..."
-        >
-
-        <!-- DOS OPCIONES AL ELEGIR UNA TORTA DEL HISTORIAL: PERSONALIZAR O AGREGAR -->
-        <div v-if="tortaHistorialSeleccionada" class="p-3 rounded-3 border bg-crema-suave mb-3">
-          <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-            <div>
-              <div class="fw-bold text-marron small">{{ tortaHistorialSeleccionada.titulo }}</div>
-              <div class="style-micro text-muted">Creada por: {{ tortaHistorialSeleccionada.usuarioNombre }} · S/ {{ tortaHistorialSeleccionada.precio.toFixed(2) }}</div>
-            </div>
-            <button
-              type="button"
-              class="btn btn-sm btn-link text-muted p-0 style-micro text-decoration-none"
-              @click="tortaHistorialSeleccionada = null"
-            >
-              Cambiar
-            </button>
-          </div>
-          <div class="d-flex flex-wrap gap-2">
-            <button
-              type="button"
-              class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-bold flex-fill"
-              @click="personalizarDesdeHistorial(tortaHistorialSeleccionada)"
-            >
-              Personalizar
-            </button>
-            <button
-              type="button"
-              class="btn btn-sm btn-naranja text-white rounded-pill px-3 fw-bold flex-fill"
-              @click="agregarHistorialDirectoAlCarrito(tortaHistorialSeleccionada)"
-            >
-              Agregar
-            </button>
-          </div>
-        </div>
-
-        <!-- MURO MASONRY ESTILO PINTEREST CON TAMAÑO SEGÚN TORTA GRANDE O PEQUEÑA -->
-        <div class="pinterest-grid" style="max-height: 430px; overflow-y: auto;">
-          <div
-            v-for="item in historialFiltrado"
-            :key="item.id"
-            class="pinterest-pin rounded-3 border bg-white overflow-hidden cursor-pointer shadow-2xs"
-            @click="tortaHistorialSeleccionada = item"
+          <button
+            type="button"
+            class="btn btn-naranja text-white w-50 fw-bold rounded-3 small"
+            @click="responderAvisoVoz(true)"
           >
-            <img
-              :src="item.imagen"
-              :alt="item.titulo"
-              class="w-100 d-block"
-              :style="{
-                height: item.esGrande ? '195px' : '125px',
-                objectFit: 'cover'
-              }"
-              @error="(e) => { e.target.src = '/images/torta_fresa.jpg' }"
-            >
-            <div class="p-2">
-              <div class="fw-bold text-marron style-micro text-truncate">{{ item.usuarioNombre }}</div>
-              <div class="text-muted style-micro text-truncate">{{ item.titulo }}</div>
-              <div class="d-flex justify-content-between align-items-center mt-1">
-                <span class="text-naranja fw-bold style-micro">S/ {{ item.precio.toFixed(2) }}</span>
-                <span class="badge bg-rosa-suave text-marron style-micro">Elegir</span>
-              </div>
-            </div>
-          </div>
+            Sí, activar audio
+          </button>
         </div>
       </div>
     </div>
+
+    <!-- MODAL HISTORIAL EXTERNO (CARGA DIFERIDA + DATOS REALES DESDE BD) -->
+    <CakeHistoryModal
+      v-if="mostrarModalHistorial"
+      :items="historialTortasUsuarios"
+      :cargando="cargandoHistorial"
+      :error-carga="errorHistorial"
+      @close="mostrarModalHistorial = false"
+      @refresh="cargarHistorialUsuarios"
+      @select="seleccionarTortaHistorial"
+      @add-to-cart="agregarDirectoDesdeHistorial"
+    />
 
     <!-- MODAL CONFIRMAR CARRITO -->
     <div v-if="mostrarModalAdvertencia" class="modal-backdrop-custom d-flex align-items-center justify-content-center p-3">
@@ -1229,123 +1306,33 @@ const reiniciarTodo = () => {
 .bg-rosa-suave { background-color: #FDF2F0; }
 .cursor-pointer { cursor: pointer; }
 .style-micro { font-size: 0.78rem; }
-
 .btn-marron-oscuro { background-color: #4B2E20; border: none; }
 .btn-marron-oscuro:hover { background-color: #362016; }
 .btn-naranja { background-color: #E56A00; border: none; }
 .btn-naranja:hover { background-color: #cb5d00; }
 .btn-verde-ia { background-color: #482d1f; border: none; }
 .btn-verde-ia:hover { background-color: #5c2e17; }
-
-/* GIF de Biscochito libre sin rectángulo ni marco de caja */
-.biscochito-gif-libre {
-  width: 96px;
-  height: 96px;
-  object-fit: contain;
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  border-radius: 0 !important;
-}
-
-/* Globo de diálogo animado dentro de cada página */
-.globo-dialogo {
-  background-color: #FFF9F2;
-  border-color: #F3D5B5 !important;
-  opacity: 0;
-  transform: translateY(8px) scale(0.98);
-}
+.biscochito-gif-libre { width: 96px; height: 96px; object-fit: contain; background: transparent !important; border: none !important; box-shadow: none !important; border-radius: 0 !important; }
+.globo-dialogo { background-color: #FFF9F2; border-color: #F3D5B5 !important; opacity: 0; transform: translateY(8px) scale(0.98); }
 .globo-animado { animation: aparecerGlobo 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-@keyframes aparecerGlobo {
-  0% { opacity: 0; transform: translateY(10px) scale(0.96); }
-  70% { opacity: 1; transform: translateY(-2px) scale(1.01); }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
-}
-.globo-cola {
-  position: absolute;
-  left: -9px;
-  top: 22px;
-  width: 16px;
-  height: 16px;
-  background-color: #FFF9F2;
-  border-left: 1px solid #F3D5B5;
-  border-bottom: 1px solid #F3D5B5;
-  transform: rotate(45deg);
-}
-
+@keyframes aparecerGlobo { 0% { opacity: 0; transform: translateY(10px) scale(0.96); } 70% { opacity: 1; transform: translateY(-2px) scale(1.01); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+.globo-cola { position: absolute; left: -9px; top: 22px; width: 16px; height: 16px; background-color: #FFF9F2; border-left: 1px solid #F3D5B5; border-bottom: 1px solid #F3D5B5; transform: rotate(45deg); }
 .drop-zone-card { border: 2px dashed transparent !important; transition: all 0.2s ease; }
 .drop-zone-activa { border-color: #E56A00 !important; background-color: #FFF9F3 !important; }
 .zona-guia-ia { background-color: #FFF9F2; border-color: #F3D5B5 !important; }
 .libro-hoja { min-height: 410px; display: flex; flex-direction: column; justify-content: space-between; }
-
-.pagina-pill {
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.8rem;
-  background-color: #FFFDFB;
-  color: #4B2E20;
-  border: 1px solid #E56A00;
-}
+.pagina-pill { width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; background-color: #FFFDFB; color: #4B2E20; border: 1px solid #E56A00; }
 .pagina-pill.activa { background-color: #E56A00; color: #FFFFFF; }
-
-@media (min-width: 992px) {
-  .lg-sticky-preview { position: sticky; top: 1.25rem; }
-}
-
+@media (min-width: 992px) { .lg-sticky-preview { position: sticky; top: 1.25rem; } }
 .card-opcion-paso { transition: all 0.2s ease; background-color: #FFFFFF; }
 .card-opcion-paso:hover { border-color: #E56A00 !important; transform: translateY(-2px); }
 .card-opcion-paso.activa { border-color: #E56A00 !important; background-color: #FFF6EE !important; box-shadow: 0 0 0 1px #E56A00; }
-
 .chip-sugerencia { background-color: #FFFFFF; color: #4B2E20; border: 1px solid #E56A00; transition: all 0.15s ease; }
 .chip-sugerencia:hover, .chip-activa { background-color: #E56A00 !important; color: #FFFFFF !important; }
-
 .resumen-generado { background-color: #FFF9F2; border-color: #F3D5B5 !important; }
-
-/* Muro estilo Pinterest con altura adaptada a torta grande o pequeña */
-.pinterest-grid { column-count: 2; column-gap: 10px; }
-@media (min-width: 576px) { .pinterest-grid { column-count: 3; } }
-.pinterest-pin { break-inside: avoid; margin-bottom: 10px; transition: transform 0.15s ease, border-color 0.15s ease; }
-.pinterest-pin:hover { transform: translateY(-2px); border-color: #E56A00 !important; }
-
-.marco-preview-ia {
-  width: 100%;
-  height: auto;
-  min-height: 240px;
-  max-height: 540px;
-  background-color: #FFFDFB;
-  box-shadow: inset 0 0 0 6px #FFFDFB, 0 6px 16px rgba(75, 46, 32, 0.08);
-}
-.marco-preview-ia img {
-  width: 100%;
-  height: auto;
-  max-height: 520px;
-  object-fit: contain !important;
-  display: block;
-}
-
-.loading-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(255, 255, 255, 0.88);
-  z-index: 10;
-}
-
-.modal-backdrop-custom {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background-color: rgba(0, 0, 0, 0.5);
-  z-index: 1050;
-}
+.marco-preview-ia { width: 100%; height: auto; min-height: 240px; max-height: 540px; background-color: #FFFDFB; box-shadow: inset 0 0 0 6px #FFFDFB, 0 6px 16px rgba(75, 46, 32, 0.08); }
+.marco-preview-ia img { width: 100%; height: auto; max-height: 520px; object-fit: contain !important; display: block; }
+.loading-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(255, 255, 255, 0.88); z-index: 10; }
+.modal-backdrop-custom { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: rgba(0, 0, 0, 0.5); z-index: 1050; }
 .modal-card { width: 100%; max-width: 480px; border-radius: 16px; }
-.modal-historial { max-width: 680px; }
 </style>
