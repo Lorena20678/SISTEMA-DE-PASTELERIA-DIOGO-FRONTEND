@@ -181,3 +181,11 @@ v1.6.0 — Normalización del Diseñador de Tortas e Íconos de Ocasión (03/12/
 Diseñador de tortas paso a paso (CustomCakeView.vue): Normalización de la respuesta de /api/customization-options (compatible con arreglo plano y estructura agrupada) con respaldo para las ocasiones por defecto, corrección de sintaxis en <script setup> y cálculo estimado resiliente ante respuestas de cotización.
 
 Recursos gráficos de ocasión (public/icon/): Organización de los íconos de ocasión en public/icon/ y actualización de rutas en las tarjetas del Paso 1.
+
+v1.7.0 — Vista Previa, Resumen Colapsable y Recursos de Voz en Paso 6 (07/12/2026)
+
+Vista previa y botón de regeneración (CustomCakeView.vue): Adecuación del botón «Generar otra versión» a la paleta del sistema, limpieza de la cabecera de vista previa eliminando el botón desbordado y flujo directo hacia el Paso 6.
+
+Resumen desplegable en Paso 6: Visualización compacta inicial de la torta generada con opción «Ver todo» / «Ocultar» para expandir los detalles completos bajo demanda.
+
+Audios y animación de Biscochito (public/personalizar/): Incorporación de biscochito-paso-6.gif y audio-paso-6.mp3, diferenciación de audio y mensajes del Paso 2 según cumpleaños u otras ocasiones, y actualización de audios de los pasos 1, 3, 4 y 5.
