@@ -36,6 +36,7 @@ npm run build
 
 Estructura Principal del Frontend
 
+```text
 SISTEMA-DE-PASTELERIA-DIOGO-FRONTEND/
 ├── public/
 │   ├── icon/
@@ -107,7 +108,7 @@ SISTEMA-DE-PASTELERIA-DIOGO-FRONTEND/
 ├── tsconfig.app.json
 ├── tsconfig.node.json
 └── vite.config.ts
-
+```
 src/views/ — Vistas principales de la aplicación (HomeView.vue, CatalogView.vue, CustomCakeView.vue, CartView.vue, CheckoutView.vue, PromotionsView.vue, LoginView.vue, RegisterView.vue, ProfileView.vue, AboutView.vue, LibroReclamacionesView.vue, PrivacidadView.vue, TerminosView.vue).
 
 src/components/ — Componentes reutilizables (Navbar.vue, CakeHistoryModal.vue, SplashView.vue, e iconos en icons/).
