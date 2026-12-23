@@ -19,9 +19,28 @@ const categoriaSeleccionada = ref('Todas')
 const precioMaximo = ref(200)
 const saborSeleccionado = ref('')
 
+// Productos ocultos temporalmente del catálogo
+const PRODUCTOS_OCULTOS = ['torta tres leches', 'torta selva negra']
+
+const normalizarTexto = (str = '') =>
+  str
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+
+const esProductoOculto = (prod) => {
+  const nombre = normalizarTexto(prod.nombre || prod.name || '')
+  return PRODUCTOS_OCULTOS.includes(nombre)
+}
+
+const productosVisiblesBase = computed(() =>
+  productStore.products.filter((prod) => !esProductoOculto(prod))
+)
+
 const categorias = computed(() => {
   const setCats = new Set(['Todas'])
-  productStore.products.forEach((prod) => {
+  productosVisiblesBase.value.forEach((prod) => {
     const cat = prod.categoria || prod.category
     if (cat) setCats.add(cat)
   })
@@ -30,21 +49,45 @@ const categorias = computed(() => {
 
 const sabores = computed(() => {
   const setSabores = new Set()
-  productStore.products.forEach((prod) => {
+  productosVisiblesBase.value.forEach((prod) => {
     const sabor = prod.sabor || prod.flavor
     if (sabor) setSabores.add(sabor)
   })
   return Array.from(setSabores)
 })
 
+// Fallback local (SVG en data URI) alineado con la paleta marrón del sistema
+const PLACEHOLDER_SVG =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400">
+      <rect width="600" height="400" fill="#1a0f08"/>
+      <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#f5ede4" font-family="sans-serif" font-size="34" font-weight="700">Diogo Pastelería</text>
+    </svg>`
+  )
+
 const resolverImagen = (img) => {
-  if (!img) {
-    return 'https://via.placeholder.com/300x200/FBF7F0/2D1500?text=Diogo+Pasteleria'
+  const limpia = typeof img === 'string' ? img.trim() : ''
+  if (!limpia) return PLACEHOLDER_SVG
+
+  if (
+    limpia.startsWith('http://') ||
+    limpia.startsWith('https://') ||
+    limpia.startsWith('/') ||
+    limpia.startsWith('data:')
+  ) {
+    return limpia
   }
-  if (img.startsWith('http://') || img.startsWith('https://') || img.startsWith('/')) {
-    return img
-  }
-  return `/images/${img}`
+
+  const sinPrefijo = limpia.replace(/^(\.\/|images\/|public\/images\/)/, '')
+  return `/images/${sinPrefijo}`
+}
+
+const manejarErrorImagen = (event) => {
+  const el = event.target
+  if (!el || el.dataset.fallbackApplied) return
+  el.dataset.fallbackApplied = 'true'
+  el.src = PLACEHOLDER_SVG
 }
 
 const cargarCatalogo = async () => {
@@ -66,9 +109,10 @@ const cerrarModal = () => {
 }
 
 const agregarAlCarrito = (producto, desdeModal = false) => {
+  const nombre = producto.nombre || producto.name
   const itemNormalizado = {
     id: producto.id,
-    nombre: producto.nombre || producto.name,
+    nombre,
     precioActual: Number(producto.precioActual ?? producto.precio ?? producto.price ?? 0),
     imagen: resolverImagen(producto.imagen || producto.image_url),
     descripcion: producto.descripcion || producto.description,
@@ -98,11 +142,11 @@ const agregarAlCarrito = (producto, desdeModal = false) => {
 }
 
 const productosFiltrados = computed(() => {
-  const terminoBusqueda = buscar.value.trim().toLowerCase()
+  const terminoBusqueda = normalizarTexto(buscar.value)
 
-  return productStore.products.filter((prod) => {
-    const nombre = (prod.nombre || prod.name || '').toLowerCase()
-    const descripcion = (prod.descripcion || prod.description || '').toLowerCase()
+  return productosVisiblesBase.value.filter((prod) => {
+    const nombre = normalizarTexto(prod.nombre || prod.name || '')
+    const descripcion = normalizarTexto(prod.descripcion || prod.description || '')
     const coincideBusqueda =
       !terminoBusqueda || nombre.includes(terminoBusqueda) || descripcion.includes(terminoBusqueda)
 
@@ -113,9 +157,9 @@ const productosFiltrados = computed(() => {
     const precio = Number(prod.precioActual ?? prod.precio ?? prod.price ?? 0)
     const coincidePrecio = precio <= Number(precioMaximo.value || 200)
 
-    const sabor = (prod.sabor || prod.flavor || '').toLowerCase()
+    const sabor = normalizarTexto(prod.sabor || prod.flavor || '')
     const coincideSabor =
-      !saborSeleccionado.value || !sabor || sabor === saborSeleccionado.value.toLowerCase()
+      !saborSeleccionado.value || !sabor || sabor === normalizarTexto(saborSeleccionado.value)
 
     return coincideBusqueda && coincideCategoria && coincidePrecio && coincideSabor
   })
@@ -176,7 +220,7 @@ const limpiarFiltros = () => {
 
             <h4 class="sidebar-titulo fw-bold mb-3">Precio Máximo</h4>
             <div class="mb-4 px-2">
-              <label class="form-label small fw-bold text-muted">Hasta: S/. {{ precioMaximo }}</label>
+              <label class="form-label small fw-bold catalogo-muted">Hasta: S/. {{ precioMaximo }}</label>
               <input
                 type="range"
                 class="form-range"
@@ -209,7 +253,7 @@ const limpiarFiltros = () => {
             <button
               v-if="buscar || categoriaSeleccionada !== 'Todas' || precioMaximo < 200 || saborSeleccionado"
               @click="limpiarFiltros"
-              class="btn btn-sm btn-outline-dark w-100 mt-2"
+              class="btn btn-sm btn-outline-secondary w-100 mt-2"
             >
               Limpiar Filtros
             </button>
@@ -222,7 +266,7 @@ const limpiarFiltros = () => {
 
           <div v-if="productStore.loading" class="text-center py-5">
             <div class="spinner-border text-warning" role="status"></div>
-            <p class="text-muted mt-2">Cargando catálogo Diogo...</p>
+            <p class="catalogo-muted mt-2">Cargando catálogo Diogo...</p>
           </div>
 
           <div v-else class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-4">
@@ -232,6 +276,7 @@ const limpiarFiltros = () => {
                 <img
                   :src="resolverImagen(prod.imagen || prod.image_url)"
                   :alt="prod.nombre || prod.name"
+                  @error="manejarErrorImagen"
                 />
                 <h3>{{ prod.nombre || prod.name }}</h3>
                 <p>{{ prod.descripcion || prod.description }}</p>
@@ -257,7 +302,7 @@ const limpiarFiltros = () => {
             </div>
 
             <div v-if="productosFiltrados.length === 0 && !productStore.error" class="col-12 text-center py-5">
-              <p class="fs-5 text-muted">No hay productos registrados o que coincidan con estos filtros.</p>
+              <p class="fs-5 catalogo-muted">No hay productos registrados o que coincidan con estos filtros.</p>
               <button @click="limpiarFiltros" class="btn-filtrar-diogo border-0 d-inline-block rounded-3">
                 Restablecer filtros
               </button>
@@ -280,6 +325,7 @@ const limpiarFiltros = () => {
               :src="resolverImagen(productoSeleccionado.imagen || productoSeleccionado.image_url)"
               class="img-fluid rounded-3 shadow-sm object-fit-cover modal-img"
               :alt="productoSeleccionado.nombre || productoSeleccionado.name"
+              @error="manejarErrorImagen"
             >
           </div>
           <div class="col-md-6 d-flex flex-column justify-content-between">
@@ -302,7 +348,7 @@ const limpiarFiltros = () => {
               :class="{ 'btn-exito': productoAgregadoId === productoSeleccionado.id }"
             >
               <span v-if="productoAgregadoId === productoSeleccionado.id">✓ ¡Agregado!</span>
-              <span v-else>🛒 Agregar al Carrito</span>
+              <span v-else>Agregar al Carrito</span>
             </button>
           </div>
         </div>
@@ -315,6 +361,7 @@ const limpiarFiltros = () => {
 <style scoped>
 .catalogo-section {
   background-color: #FBF7F0;
+  color: #2D1500;
   min-height: 80vh;
 }
 
@@ -323,16 +370,26 @@ const limpiarFiltros = () => {
   font-weight: 700;
 }
 
+.catalogo-muted {
+  color: #666666 !important;
+}
+
 .catalogo-search input {
-  border: 1px solid #E0D9D0;
+  background-color: #FFFFFF;
+  color: #2D1500;
+  border: 1px solid #EFEAE1;
   border-radius: 8px 0 0 8px;
   padding: 8px 16px;
   outline: none;
 }
 
+.catalogo-search input::placeholder {
+  color: #666666;
+}
+
 .btn-filtrar-diogo {
   background-color: #E56A00;
-  color: #FFFFFF;
+  color: #ffffff;
   border: none;
   padding: 8px 18px;
   border-radius: 0 8px 8px 0;
@@ -342,7 +399,7 @@ const limpiarFiltros = () => {
 
 .btn-filtrar-diogo:hover {
   background-color: #c95c00;
-  color: #FFFFFF;
+  color: #ffffff;
 }
 
 .catalogo-sidebar {
@@ -355,12 +412,12 @@ const limpiarFiltros = () => {
 .sidebar-titulo {
   color: #2D1500;
   font-size: 1.1rem;
-  border-bottom: 2px solid #FBF7F0;
+  border-bottom: 2px solid #EFEAE1;
   padding-bottom: 8px;
 }
 
 .sidebar-link {
-  color: #555555;
+  color: #666666;
   font-size: 0.95rem;
   display: block;
   padding: 6px 10px;
@@ -369,8 +426,9 @@ const limpiarFiltros = () => {
   transition: all 0.2s;
 }
 
-.sidebar-link:hover, .sidebar-link.active {
-  background-color: #FBF7F0;
+.sidebar-link:hover,
+.sidebar-link.active {
+  background-color: rgba(229, 106, 0, 0.16);
   color: #E56A00;
   font-weight: 600;
 }
@@ -388,7 +446,7 @@ const limpiarFiltros = () => {
 
 .producto-card-diogo:hover {
   transform: translateY(-4px);
-  box-shadow: 0 8px 20px rgba(45, 21, 0, 0.08);
+  box-shadow: 0 8px 20px rgba(45, 21, 0, 0.12);
 }
 
 .producto-card-diogo img {
@@ -416,7 +474,7 @@ const limpiarFiltros = () => {
 .precio-diogo {
   font-size: 1.15rem;
   font-weight: 700;
-  color: #2D1500;
+  color: #E56A00;
   margin-bottom: 12px;
 }
 
@@ -427,7 +485,7 @@ const limpiarFiltros = () => {
 
 .btn-agregar-diogo {
   background-color: #E56A00;
-  color: #FFFFFF;
+  color: #ffffff;
   border: none;
   border-radius: 8px;
   padding: 9px 0;
@@ -440,19 +498,19 @@ const limpiarFiltros = () => {
 
 .btn-agregar-diogo:hover {
   background-color: #c95c00;
-  color: #FFFFFF;
+  color: #ffffff;
 }
 
 .btn-exito {
   background-color: #28a745 !important;
-  color: #FFFFFF !important;
+  color: #ffffff !important;
   transform: scale(1.02);
 }
 
 .btn-ver-diogo {
   background-color: #2D1500;
-  color: #FFFFFF;
-  border: none;
+  color: #ffffff;
+  border: 1px solid #2D1500;
   border-radius: 8px;
   padding: 9px 0;
   font-weight: 600;
@@ -465,43 +523,46 @@ const limpiarFiltros = () => {
 
 .btn-ver-diogo:hover {
   background-color: #4a2402;
-  color: #FFFFFF;
+  color: #ffffff;
 }
 
 .modal-backdrop-custom {
   position: fixed;
-  top: 0;
-  left: 0;
+  inset: 0;
   width: 100vw;
   height: 100vh;
-  background-color: rgba(45, 21, 0, 0.6);
+  background-color: rgba(15, 8, 4, 0.78);
   z-index: 1050;
   display: flex;
   align-items: center;
   justify-content: center;
-  backdrop-filter: blur(3px);
+  backdrop-filter: blur(4px);
 }
 
 .modal-card-custom {
   background-color: #FFFFFF;
+  color: #2D1500;
+  border: 1px solid #EFEAE1;
   border-radius: 16px;
   padding: 28px;
   max-width: 650px;
   width: 90%;
   position: relative;
-  box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
 }
 
 .btn-cerrar-modal {
   position: absolute;
   top: 12px;
   right: 16px;
-  background: none;
-  border: none;
-  font-size: 1.8rem;
-  color: #2D1500;
+  background: #2D1500;
+  border: 1px solid #2D1500;
+  border-radius: 8px;
+  font-size: 1.5rem;
+  color: #ffffff;
   cursor: pointer;
   line-height: 1;
+  padding: 2px 10px;
 }
 
 .modal-img {
@@ -511,7 +572,7 @@ const limpiarFiltros = () => {
 }
 
 .badge-categoria {
-  background-color: #FBF7F0;
+  background-color: rgba(229, 106, 0, 0.18);
   color: #E56A00;
   font-weight: 600;
   padding: 6px 12px;
@@ -540,7 +601,13 @@ const limpiarFiltros = () => {
 }
 
 @keyframes popIn {
-  from { transform: scale(0.85); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
+  from {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 </style>

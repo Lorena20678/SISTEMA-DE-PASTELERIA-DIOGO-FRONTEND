@@ -348,6 +348,7 @@ body.tema-oscuro-global #app,
 body.tema-oscuro-global main,
 body.tema-oscuro-global section,
 body.tema-oscuro-global .promotions-page,
+body.tema-oscuro-global .catalogo-section,
 body.tema-oscuro-global .home-container,
 body.tema-oscuro-global .bg-light-diogo,
 body.tema-oscuro-global .bg-crema-suave {
@@ -396,6 +397,242 @@ body.tema-oscuro-global .navbar-toggler-icon {
   filter: invert(1) brightness(1.8);
 }
 
+/* === PROMOCIONES: SIDEBAR, TARJETAS, CONTROLES Y BADGES === */
+body.tema-oscuro-global .promotions-page .promo-sidebar,
+body.tema-oscuro-global .promotions-page .promo-card {
+  background-color: #1d1009 !important;
+  border-color: rgba(245, 237, 228, 0.15) !important;
+  color: #f5ede4 !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45) !important;
+}
+
+body.tema-oscuro-global .promotions-page .sidebar-titulo {
+  color: #f5ede4 !important;
+  border-bottom-color: rgba(245, 237, 228, 0.15) !important;
+}
+
+body.tema-oscuro-global .promotions-page .sidebar-cat-btn {
+  background-color: #26160d !important;
+  color: #f5ede4 !important;
+  border-color: rgba(245, 237, 228, 0.15) !important;
+}
+
+body.tema-oscuro-global .promotions-page .sidebar-cat-btn:hover {
+  border-color: #ff7b00 !important;
+  color: #ff9436 !important;
+}
+
+body.tema-oscuro-global .promotions-page .sidebar-cat-btn.activo {
+  background-color: #e86314 !important;
+  border-color: #e86314 !important;
+  color: #ffffff !important;
+}
+
+body.tema-oscuro-global .promotions-page .input-promo,
+body.tema-oscuro-global .promotions-page .select-promo {
+  background-color: #120a05 !important;
+  color: #f5ede4 !important;
+  border-color: rgba(245, 237, 228, 0.18) !important;
+}
+
+body.tema-oscuro-global .promotions-page .promo-muted {
+  color: #cbbba9 !important;
+}
+
+body.tema-oscuro-global .promotions-page .ahorro-badge {
+  background-color: rgba(22, 163, 74, 0.2) !important;
+  color: #4ade80 !important;
+}
+
+body.tema-oscuro-global .promotions-page .btn-outline-dark-diogo {
+  background-color: #26160d !important;
+  color: #f5ede4 !important;
+  border-color: rgba(245, 237, 228, 0.22) !important;
+}
+
+body.tema-oscuro-global .promotions-page .btn-orange {
+  background-color: #e86314 !important;
+  color: #ffffff !important;
+}
+
+body.tema-oscuro-global .promotions-page .btn-orange:hover {
+  background-color: #ff7b00 !important;
+  color: #ffffff !important;
+}
+
+/* === CATÁLOGO: SIDEBAR, TARJETAS, BUSCADOR Y MODAL === */
+body.tema-oscuro-global .catalogo-section .catalogo-sidebar,
+body.tema-oscuro-global .catalogo-section .producto-card-diogo,
+body.tema-oscuro-global .catalogo-section .modal-card-custom {
+  background-color: #1b0f08 !important;
+  color: #f5ede4 !important;
+  border-color: rgba(245, 237, 228, 0.14) !important;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.7) !important;
+}
+
+body.tema-oscuro-global .catalogo-section .catalogo-search input {
+  background-color: #1b0f08 !important;
+  color: #f5ede4 !important;
+  border-color: rgba(245, 237, 228, 0.14) !important;
+}
+
+body.tema-oscuro-global .catalogo-section .catalogo-search input::placeholder {
+  color: #cbbba9 !important;
+}
+
+body.tema-oscuro-global .catalogo-section .sidebar-titulo {
+  color: #f5ede4 !important;
+  border-bottom-color: rgba(245, 237, 228, 0.14) !important;
+}
+
+body.tema-oscuro-global .catalogo-section .sidebar-link {
+  color: #cbbba9 !important;
+}
+
+body.tema-oscuro-global .catalogo-section .sidebar-link:hover,
+body.tema-oscuro-global .catalogo-section .sidebar-link.active {
+  background-color: rgba(229, 106, 0, 0.2) !important;
+  color: #ff9436 !important;
+}
+
+body.tema-oscuro-global .catalogo-section .catalogo-muted,
+body.tema-oscuro-global .catalogo-section .producto-card-diogo p,
+body.tema-oscuro-global .catalogo-section .modal-descripcion {
+  color: #cbbba9 !important;
+}
+
+body.tema-oscuro-global .catalogo-section .precio-diogo,
+body.tema-oscuro-global .catalogo-section .modal-precio {
+  color: #ff9436 !important;
+}
+
+body.tema-oscuro-global .catalogo-section .btn-ver-diogo,
+body.tema-oscuro-global .catalogo-section .btn-cerrar-modal {
+  background-color: #2c190e !important;
+  color: #f5ede4 !important;
+  border-color: rgba(245, 237, 228, 0.14) !important;
+}
+
+body.tema-oscuro-global .catalogo-section .btn-ver-diogo:hover {
+  background-color: #3d2314 !important;
+  color: #ffffff !important;
+}
+
+body.tema-oscuro-global .catalogo-section .modal-backdrop-custom {
+  background-color: rgba(8, 4, 2, 0.82) !important;
+}
+
+body.tema-oscuro-global .catalogo-section .badge-categoria {
+  background-color: rgba(229, 106, 0, 0.22) !important;
+  color: #ff9436 !important;
+}
+
+/* === MODAL DE HISTORIAL DE TORTAS (VARIABLES + COMPONENTES) === */
+body.tema-oscuro-global .modal-historial-backdrop {
+  --hist-backdrop: rgba(8, 4, 2, 0.84);
+  --hist-surface: #160d08;
+  --hist-sidebar-bg: linear-gradient(180deg, #21130b 0%, #190e08 100%);
+  --hist-topbar-bg: #1e110a;
+  --hist-card-bg: #22140c;
+  --hist-border: rgba(245, 237, 228, 0.16);
+  --hist-border-soft: rgba(245, 237, 228, 0.11);
+  --hist-text: #f5ede4;
+  --hist-heading: #fff4e8;
+  --hist-muted: #cbbba9;
+  --hist-accent: #ff7b00;
+  --hist-accent-hover: #e56a00;
+  --hist-badge-bg: rgba(255, 123, 0, 0.18);
+  --hist-btn-bg: #2c190e;
+  --hist-btn-border: rgba(245, 237, 228, 0.2);
+  --hist-track-bg: #3b2315;
+  --hist-cupon-bg: rgba(255, 123, 0, 0.12);
+  --hist-cupon-border: rgba(255, 160, 72, 0.55);
+  --hist-cupon-unlocked-bg: rgba(245, 158, 11, 0.22);
+  --hist-cupon-unlocked-text: #fde68a;
+  --hist-pill-bg: #2a180e;
+  --hist-pill-text: #ead8c7;
+  --hist-img-bg: #2b180e;
+  --hist-tag-pisos-bg: rgba(28, 16, 9, 0.92);
+  --hist-counter-bg: rgba(245, 158, 11, 0.2);
+  --hist-counter-text: #fcd34d;
+  --hist-counter-border: rgba(245, 158, 11, 0.45);
+  --hist-elegir-bg: rgba(255, 123, 0, 0.16);
+  --hist-elegir-border: rgba(255, 123, 0, 0.45);
+}
+
+body.tema-oscuro-global .modal-historial-card {
+  background: var(--hist-surface, #160d08) !important;
+  color: var(--hist-text, #f5ede4) !important;
+  border-color: var(--hist-border, rgba(245, 237, 228, 0.16)) !important;
+}
+
+body.tema-oscuro-global .historial-sidebar,
+body.tema-oscuro-global .historial-main,
+body.tema-oscuro-global .historial-main-topbar,
+body.tema-oscuro-global .modal-historial-body {
+  background: var(--hist-surface, #160d08) !important;
+  color: var(--hist-text, #f5ede4) !important;
+  border-color: var(--hist-border-soft, rgba(245, 237, 228, 0.11)) !important;
+}
+
+body.tema-oscuro-global .historial-sidebar {
+  background: var(--hist-sidebar-bg, #21130b) !important;
+}
+
+body.tema-oscuro-global .historial-main-topbar {
+  background: var(--hist-topbar-bg, #1e110a) !important;
+}
+
+body.tema-oscuro-global .carrera-meta-box,
+body.tema-oscuro-global .pin-torta-card {
+  background: var(--hist-card-bg, #22140c) !important;
+  color: var(--hist-text, #f5ede4) !important;
+  border-color: var(--hist-border, rgba(245, 237, 228, 0.16)) !important;
+}
+
+body.tema-oscuro-global .carrera-linea-base {
+  background: var(--hist-track-bg, #3b2315) !important;
+}
+
+body.tema-oscuro-global .cupon-meta-card {
+  background: var(--hist-cupon-bg, rgba(255, 123, 0, 0.12)) !important;
+  border-color: var(--hist-cupon-border, rgba(255, 160, 72, 0.55)) !important;
+  color: var(--hist-text, #f5ede4) !important;
+}
+
+body.tema-oscuro-global .cupon-meta-card.desbloqueado,
+body.tema-oscuro-global .pin-premio-box {
+  background: var(--hist-cupon-unlocked-bg, rgba(245, 158, 11, 0.22)) !important;
+  color: var(--hist-cupon-unlocked-text, #fde68a) !important;
+}
+
+body.tema-oscuro-global .pin-imagen-wrap {
+  background: var(--hist-img-bg, #2b180e) !important;
+}
+
+body.tema-oscuro-global .pin-badge-pisos {
+  background: var(--hist-tag-pisos-bg, rgba(28, 16, 9, 0.92)) !important;
+  color: var(--hist-heading, #fff4e8) !important;
+}
+
+body.tema-oscuro-global .pin-contador-uso {
+  background: var(--hist-counter-bg, rgba(245, 158, 11, 0.2)) !important;
+  color: var(--hist-counter-text, #fcd34d) !important;
+  border-color: var(--hist-counter-border, rgba(245, 158, 11, 0.45)) !important;
+}
+
+body.tema-oscuro-global .btn-pin-elegir {
+  background: var(--hist-elegir-bg, rgba(255, 123, 0, 0.16)) !important;
+  color: var(--hist-accent, #ff7b00) !important;
+  border-color: var(--hist-elegir-border, rgba(255, 123, 0, 0.45)) !important;
+}
+
+body.tema-oscuro-global .select-orden-historial {
+  background: var(--hist-card-bg, #22140c) !important;
+  color: var(--hist-heading, #fff4e8) !important;
+  border-color: var(--hist-border, rgba(245, 237, 228, 0.16)) !important;
+}
+
 /* Tarjetas, paneles laterales, modales y tablas */
 body.tema-oscuro-global .bg-white,
 body.tema-oscuro-global .bg-light,
@@ -409,11 +646,9 @@ body.tema-oscuro-global .modal-header,
 body.tema-oscuro-global .modal-body,
 body.tema-oscuro-global .modal-footer,
 body.tema-oscuro-global .modal-card,
-body.tema-oscuro-global .modal-historial-card,
 body.tema-oscuro-global .modal-historial-header,
-body.tema-oscuro-global .modal-historial-body,
 body.tema-oscuro-global .modal-historial-filtros,
-body.tema-oscuro-global .carrera-meta-box,
+body.tema-oscuro-global .carrera-meta-top,
 body.tema-oscuro-global .filtros-sidebar,
 body.tema-oscuro-global .filtro-card,
 body.tema-oscuro-global .sidebar-filtros,
@@ -524,7 +759,6 @@ body.tema-oscuro-global .alert-light * {
 }
 
 /* Opciones y tarjetas internas */
-body.tema-oscuro-global .pin-torta-card,
 body.tema-oscuro-global .card-opcion-paso {
   background-color: #291e17 !important;
   color: #ffffff !important;
@@ -681,11 +915,8 @@ html body.tema-oscuro-global .col-lg-9 .row .col > div .btn:not(.btn-naranja):no
   border: 1px solid #6e4f38 !important;
 }
 
-/* === MODAL DE HISTORIAL DE TORTAS === */
-html body.tema-oscuro-global .modal-historial-card,
+/* === MODAL DE HISTORIAL DE TORTAS (REFUERZO FINAL) === */
 html body.tema-oscuro-global .modal-historial-header,
-html body.tema-oscuro-global .carrera-meta-box,
-html body.tema-oscuro-global .carrera-meta-top,
 html body.tema-oscuro-global .carrera-pista-wrap,
 html body.tema-oscuro-global .carrera-ayuda-tip,
 html body.tema-oscuro-global .header-titulo-wrap {
@@ -719,31 +950,13 @@ html body.tema-oscuro-global .carrera-meta-top strong {
   color: #ff9436 !important;
 }
 
-html body.tema-oscuro-global .modal-historial-body,
 html body.tema-oscuro-global .modal-historial-body .row > div > div,
-html body.tema-oscuro-global .modal-historial-body .card,
-html body.tema-oscuro-global .modal-historial-body [class*="torta"],
 html body.tema-oscuro-global .modal-historial-body [class*="historial-item"],
-html body.tema-oscuro-global .modal-historial-body [class*="item"],
-html body.tema-oscuro-global .modal-historial-body [class*="card"] {
+html body.tema-oscuro-global .modal-historial-body [class*="item"] {
   background: #291e17 !important;
   background-color: #291e17 !important;
   color: #ffffff !important;
   border-color: #4a3628 !important;
-}
-
-html body.tema-oscuro-global .modal-historial-body h1,
-html body.tema-oscuro-global .modal-historial-body h2,
-html body.tema-oscuro-global .modal-historial-body h3,
-html body.tema-oscuro-global .modal-historial-body h4,
-html body.tema-oscuro-global .modal-historial-body h5,
-html body.tema-oscuro-global .modal-historial-body h6,
-html body.tema-oscuro-global .modal-historial-body p,
-html body.tema-oscuro-global .modal-historial-body label,
-html body.tema-oscuro-global .modal-historial-body small,
-html body.tema-oscuro-global .modal-historial-body strong,
-html body.tema-oscuro-global .modal-historial-body span:not(.badge) {
-  color: #ffffff !important;
 }
 
 html body.tema-oscuro-global .modal-historial-body .text-naranja,

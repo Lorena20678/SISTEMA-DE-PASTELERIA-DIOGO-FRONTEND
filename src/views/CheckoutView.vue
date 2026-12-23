@@ -42,10 +42,15 @@ const resumenPedidoExito = ref({
 let mapa = null
 let marcador = null
 
-const tieneTortaPersonalizada = computed(() => Boolean(cartStore.tienePersonalizada))
+const tieneTortaPersonalizada = computed(() => {
+  if (cartStore.tienePersonalizada) return true
+  return (cartStore.items || []).some((item) =>
+    Boolean(item.esPersonalizada || item.tipo === 'personalizada')
+  )
+})
 
 const esPedidoMixto = computed(() => {
-  const tieneNormales = cartStore.items.some(
+  const tieneNormales = (cartStore.items || []).some(
     (item) => !Boolean(item.esPersonalizada || item.tipo === 'personalizada')
   )
   return tieneTortaPersonalizada.value && tieneNormales
@@ -56,6 +61,19 @@ const fechaMinimaEntrega = computed(() => {
   hoy.setDate(hoy.getDate() + 14)
   return hoy.toISOString().split('T')[0]
 })
+
+const obtenerFechaHeredadaCarrito = () => {
+  const itemPersonalizado = (cartStore.items || []).find(
+    (item) => item.fechaEntrega || item.fecha_entrega
+  )
+  return (
+    cartStore.fechaEntrega ||
+    cartStore.fechaEntregaProgramada ||
+    itemPersonalizado?.fechaEntrega ||
+    itemPersonalizado?.fecha_entrega ||
+    ''
+  )
+}
 
 const cargarPerfilUsuario = async () => {
   try {
@@ -79,8 +97,13 @@ const cargarPerfilUsuario = async () => {
 
 onMounted(async () => {
   await cargarPerfilUsuario()
+
   if (tieneTortaPersonalizada.value && !cliente.value.fechaEntrega) {
-    cliente.value.fechaEntrega = fechaMinimaEntrega.value
+    const fechaHeredada = String(obtenerFechaHeredadaCarrito()).trim()
+    cliente.value.fechaEntrega =
+      fechaHeredada && fechaHeredada >= fechaMinimaEntrega.value
+        ? fechaHeredada
+        : fechaMinimaEntrega.value
   }
 
   await cargarLeaflet()
@@ -162,10 +185,17 @@ const procesarPago = async () => {
     return
   }
 
-  if (tieneTortaPersonalizada.value && !cliente.value.fechaEntrega) {
-    errorMessage.value = 'Por favor selecciona una fecha de entrega para tu pedido programado.'
-    cargando.value = false
-    return
+  if (tieneTortaPersonalizada.value) {
+    if (!cliente.value.fechaEntrega) {
+      errorMessage.value = 'Por favor selecciona una fecha de entrega para tu pedido programado.'
+      cargando.value = false
+      return
+    }
+    if (cliente.value.fechaEntrega < fechaMinimaEntrega.value) {
+      errorMessage.value = `La fecha de entrega debe ser como mínimo ${fechaMinimaEntrega.value} (14 días de elaboración).`
+      cargando.value = false
+      return
+    }
   }
 
   if (cliente.value.metodoPago === 'yape') {
@@ -210,7 +240,8 @@ const procesarPago = async () => {
       esPersonalizada: Boolean(item.esPersonalizada || item.tipo === 'personalizada'),
       es_personalizada: Boolean(item.esPersonalizada || item.tipo === 'personalizada'),
       requierePreparacion: Boolean(item.requierePreparacion || item.estado === 'a_preparar'),
-      requiere_preparacion: Boolean(item.requierePreparacion || item.estado === 'a_preparar')
+      requiere_preparacion: Boolean(item.requierePreparacion || item.estado === 'a_preparar'),
+      fechaEntrega: item.fechaEntrega || item.fecha_entrega || (personalizadaActual ? cliente.value.fechaEntrega : null)
     }))
   }
 
@@ -227,6 +258,8 @@ const procesarPago = async () => {
     }
 
     if (cartStore.clearCart) cartStore.clearCart()
+    cartStore.fechaEntrega = ''
+    cartStore.fechaEntregaProgramada = ''
     mostrarModalExito.value = true
   } catch (error) {
     console.error('Error al guardar pedido en BD:', error)

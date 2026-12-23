@@ -10,6 +10,20 @@ const cargando = ref(true)
 const errorProductos = ref('')
 const productoAgregadoId = ref(null)
 
+const PRODUCTOS_OCULTOS = ['torta tres leches', 'torta selva negra']
+
+const normalizarTexto = (str = '') =>
+  str
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+
+const esProductoOculto = (prod) => {
+  const nombre = normalizarTexto(prod?.nombre || prod?.name || '')
+  return PRODUCTOS_OCULTOS.includes(nombre)
+}
+
 onMounted(async () => {
   const timeout = new Promise((_, reject) =>
     setTimeout(() => reject(new Error('Tiempo de espera agotado')), 3000)
@@ -25,8 +39,10 @@ onMounted(async () => {
       ? response.data
       : response?.data?.data || response?.data?.products || []
 
-    if (lista.length > 0) {
-      productosDestacados.value = lista.slice(0, 4)
+    const listaFiltrada = lista.filter((prod) => !esProductoOculto(prod))
+
+    if (listaFiltrada.length > 0) {
+      productosDestacados.value = listaFiltrada.slice(0, 4)
     } else {
       productosDestacados.value = []
       errorProductos.value = 'No hay productos disponibles por el momento.'

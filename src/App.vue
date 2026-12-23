@@ -35,8 +35,8 @@ const finalizarSplash = () => {
               <span>•</span>
               <router-link to="/privacidad" class="text-decoration-none text-white-50 hover-naranja">Política de Privacidad</router-link>
               <span>•</span>
-              <router-link to="/libro-reclamaciones" class="text-decoration-none text-white-50 hover-naranja d-inline-flex align-items-center gap-1 fw-semibold">
-                <i class="bi bi-book-fill"></i> Libro de Reclamaciones
+              <router-link to="/libro-reclamaciones" class="text-decoration-none text-white-50 hover-naranja fw-semibold">
+                Libro de Reclamaciones
               </router-link>
             </div>
           </div>

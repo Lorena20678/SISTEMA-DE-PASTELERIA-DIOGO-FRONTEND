@@ -1115,7 +1115,7 @@ const seleccionarTortaHistorial = async (tortaItem) => {
     configuracion.relleno = tortaItem.relleno;
   } else if (tortaItem.relleno) {
     configuracion.relleno = 'Otro';
-    rellenoPersonalizado.value = tortaItem.relleno;
+    rellenoPersonalizada.value = tortaItem.relleno;
   }
   if (tortaItem.guide_prompt) {
     promptExtraido.value = resumirTextoCorto(tortaItem.guide_prompt, 220);
@@ -1488,7 +1488,8 @@ const generarDisenoIA = async () => {
 const confirmarAgregarCarrito = async () => {
   const creador = nombreCreador.value.trim() || nombreHomenajeado.value.trim() || 'Cliente';
   const titulo = `Torta ${tematicaActualObj.value.label} ${configuracion.forma} ${configuracion.pisos} (${tamanoActualObj.value.label})`;
-  const extraEntrega = fechaEntrega.value ? ` [Entrega: ${fechaEntrega.value}]` : '';
+  const fechaLimpia = fechaEntrega.value?.trim() || '';
+  const extraEntrega = fechaLimpia ? ` [Entrega: ${fechaLimpia}]` : '';
   const textoFinal = dedicatoriaCompleta.value
     ? `${titulo} - Tarjeta: "${dedicatoriaCompleta.value}"${extraEntrega}`
     : `${titulo}${extraEntrega}`;
@@ -1501,7 +1502,17 @@ const confirmarAgregarCarrito = async () => {
     imagen: imagenVistaPrevia.value,
     esPersonalizada: true,
     tipo: 'personalizada',
+    fechaEntrega: fechaLimpia || null,
+    fecha_entrega: fechaLimpia || null,
   };
+
+  if (fechaLimpia) {
+    cartStore.fechaEntrega = fechaLimpia;
+    cartStore.fechaEntregaProgramada = fechaLimpia;
+    if (typeof cartStore.setFechaEntrega === 'function') {
+      cartStore.setFechaEntrega(fechaLimpia);
+    }
+  }
 
   if (cartStore.addToCart) {
     cartStore.addToCart(item);
@@ -1567,7 +1578,6 @@ watch(esCumpleanosSeleccionado, () => {
     reproducirVozPaso(biscochitoActual.value);
   }
 });
-</script>
 
 <!-- ======================================================================== -->
 <!-- SECCIÓN 7: ESTRUCTURA VISUAL (TEMPLATE) -->
@@ -2619,3 +2629,11 @@ watch(esCumpleanosSeleccionado, () => {
 .modal-backdrop-custom { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: rgba(0, 0, 0, 0.5); z-index: 1050; }
 .modal-card { width: 100%; max-width: 480px; border-radius: 16px; }
 </style>
+
+
+
+
+
+
+
+

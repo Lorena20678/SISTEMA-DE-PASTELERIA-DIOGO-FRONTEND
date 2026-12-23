@@ -99,9 +99,6 @@ const registrarUsuario = async () => {
         <div class="col-12 col-md-10 col-lg-7">
           <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
             <div class="card-header bg-white border-0 pt-4 pb-2 text-center">
-              <div class="icon-box bg-warning-subtle text-naranja rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 65px; height: 65px; font-size: 1.8rem;">
-                🎉
-              </div>
               <h3 class="fw-black text-marron mb-1">¡Crea tu Cuenta!</h3>
               <p class="text-muted small">Únete a <strong>Diogo Pastelería</strong> y disfruta de beneficios exclusivos</p>
             </div>
@@ -136,7 +133,7 @@ const registrarUsuario = async () => {
                       type="text"
                       v-model="form.nombres"
                       class="form-control bg-crema-suave"
-                      placeholder="Ej. Sandra Lucía"
+                      placeholder="escribe tu nombre"
                       required
                     >
                     <div v-if="erroresValidacion.first_name || erroresValidacion.nombres" class="text-danger style-micro mt-1">
@@ -151,7 +148,7 @@ const registrarUsuario = async () => {
                       type="text"
                       v-model="form.apellidos"
                       class="form-control bg-crema-suave"
-                      placeholder="Ej. Mantari Campos"
+                      placeholder="escribe tu apellido"
                       required
                     >
                     <div v-if="erroresValidacion.last_name || erroresValidacion.apellidos" class="text-danger style-micro mt-1">
@@ -166,7 +163,7 @@ const registrarUsuario = async () => {
                       type="text"
                       v-model="form.username"
                       class="form-control bg-crema-suave"
-                      placeholder="Ej. sandra_diogo"
+                      placeholder="escribe tu nombre de usuario"
                       required
                     >
                     <div v-if="erroresValidacion.username" class="text-danger style-micro mt-1">
@@ -201,13 +198,15 @@ const registrarUsuario = async () => {
                         required
                       >
                       <button
-                        type="button"
-                        class="input-group-text bg-white border-start-0 text-marron px-3 cursor-pointer"
-                        @click="showPassword = !showPassword"
-                        title="Mostrar/Ocultar contraseña"
-                      >
-                        <i :class="showPassword ? 'bi bi-eye-slash-fill' : 'bi bi-eye-fill'"></i>
-                      </button>
+  type="button"
+  class="input-group-text border-start-0 px-3 cursor-pointer"
+  style="background-color: #2b1d16; color: #f5f3ff; border-color: rgba(245, 243, 255, 0.2);"
+  @click="showPassword = !showPassword"
+  title="Mostrar/Ocultar contraseña"
+>
+  <svg v-if="showPassword" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+  <svg v-else xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+</button>
                     </div>
                     <div v-if="erroresValidacion.password" class="text-danger style-micro mt-1">
                       {{ erroresValidacion.password[0] }}
@@ -226,13 +225,15 @@ const registrarUsuario = async () => {
                         required
                       >
                       <button
-                        type="button"
-                        class="input-group-text bg-white border-start-0 text-marron px-3 cursor-pointer"
-                        @click="showPasswordConfirm = !showPasswordConfirm"
-                        title="Mostrar/Ocultar contraseña"
-                      >
-                        <i :class="showPasswordConfirm ? 'bi bi-eye-slash-fill' : 'bi bi-eye-fill'"></i>
-                      </button>
+  type="button"
+  class="input-group-text border-start-0 px-3 cursor-pointer"
+  style="background-color: #2b1d16; color: #f5f3ff; border-color: rgba(245, 243, 255, 0.2);"
+  @click="showPasswordConfirm = !showPasswordConfirm"
+  title="Mostrar/Ocultar contraseña"
+>
+  <svg v-if="showPasswordConfirm" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+  <svg v-else xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+</button>
                     </div>
                   </div>
                 </div>
@@ -258,7 +259,7 @@ const registrarUsuario = async () => {
                   :disabled="cargando"
                 >
                   <span v-if="cargando" class="spinner-border spinner-border-sm" role="status"></span>
-                  <span>✨ Crear Mi Cuenta</span>
+                  <span>Crear Mi Cuenta</span>
                 </button>
               </form>
 

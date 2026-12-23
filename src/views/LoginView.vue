@@ -78,9 +78,6 @@ const iniciarSesion = async () => {
           <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
             <!-- CABECERA DE LA TARJETA -->
             <div class="card-header bg-white border-0 pt-4 pb-2 text-center">
-              <div class="icon-box bg-warning-subtle text-naranja rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 65px; height: 65px; font-size: 1.8rem;">
-                🎂
-              </div>
               <h3 class="fw-black text-marron mb-1">¡Hola de nuevo!</h3>
               <p class="text-muted small">Ingresa a tu cuenta de Diogo Pastelería</p>
             </div>
@@ -106,7 +103,7 @@ const iniciarSesion = async () => {
                       class="form-control bg-crema-suave border-start-0"
                       required
                       autocomplete="email"
-                      placeholder="ejemplo@correo.com"
+                      placeholder="aqui pon tu correo electronico"
                     >
                   </div>
                 </div>
@@ -125,7 +122,7 @@ const iniciarSesion = async () => {
                       class="form-control bg-crema-suave border-start-0 border-end-0"
                       required
                       autocomplete="current-password"
-                      placeholder="••••••••"
+                      placeholder="aqui pon tu contraseña"
                     >
                     <button
                       type="button"
@@ -153,7 +150,7 @@ const iniciarSesion = async () => {
                 <!-- BOTÓN INGRESAR -->
                 <button type="submit" class="btn btn-naranja w-100 fw-bold py-2 shadow-sm rounded-3 mb-3" :disabled="cargando">
                   <span v-if="cargando" class="spinner-border spinner-border-sm me-2"></span>
-                  🔑 Iniciar Sesión
+                  Iniciar Sesión
                 </button>
               </form>
 
